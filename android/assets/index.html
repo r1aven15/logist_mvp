@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f5fb">
 <meta name="description" content="Автопарк Контроль — учёт транспорта, рейсов, ГСМ и налогов">
@@ -383,7 +384,6 @@ h1,h2,h3,h4,p{margin-top:0}
 .cars-view.compact .car-card:not(.expanded) .car-quick,
 .cars-view.compact .car-card:not(.expanded) .car-foot,
 .cars-view.compact .car-card:not(.expanded) .telemetry-line{display:none}
-.cars-view.compact .car-card:not(.expanded) .car-actions{display:none}
 .cars-view.compact .car-card:not(.expanded) .car-head{margin-bottom:8px}
 .cars-view.compact .compact-summary{display:flex;flex-wrap:wrap;gap:5px}
 .cars-view.compact .car-card.expanded{grid-column:span 2}
@@ -394,7 +394,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .compact-pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .compact-pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
 .compact-pill.danger{background:var(--danger-soft);color:var(--danger);border-color:transparent}
-@media(max-width:640px){.cars-view.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.cars-view.compact .car-card.expanded{grid-column:1/-1}}
+@media(max-width:640px){.cars-view.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.cars-view.compact .car-card.expanded{grid-column:1/-1}.cars-view.compact .car-card:not(.expanded) .car-actions{display:none}.cars-view.compact .car-card:not(.expanded) .car-title .plate{white-space:normal;overflow:visible;text-overflow:clip}}
 .car-card{
   position:relative;overflow:hidden;padding:18px;border-radius:var(--radius);
   background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);
@@ -619,7 +619,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
 .modal-head h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.025em}
 .modal-head p{margin:3px 0 0;font-size:11.5px;color:var(--muted)}
-.modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;position:sticky;bottom:0;z-index:2;background:var(--surface-solid);padding-top:12px}
 .preview-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--accent-soft);margin-top:4px}
 .preview-box span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .preview-box b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -1704,6 +1704,7 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="carTank">Объём бака, л</label><input class="input" type="number" id="carTank" min="1" step="1" value="60" inputmode="numeric"></div>
       <div class="field"><label for="carNorm">Норма расхода, л/100 км</label><input class="input" type="number" id="carNorm" min="0" step="0.1" value="15" inputmode="decimal"><span class="hint-text">Для прогноза запаса хода и анализа ГСМ.</span></div>
     </div>
+    <div class="field" style="margin-top:12px"><label for="carReserve">Резерв / несливаемый остаток, л</label><input class="input" type="number" id="carReserve" min="0" step="0.1" value="0" inputmode="decimal"><span class="hint-text">Если датчик показывает общий объём, укажите остаток, который не считается запасом хода.</span></div>
     <div class="field" style="margin-top:12px"><label for="carFuelMode">Датчик топлива</label><select class="input" id="carFuelMode"><option value="liters">Литры</option><option value="percent">Проценты</option></select><span class="hint-text">Как ГЛОНАСС отдаёт уровень: литры или проценты. Для процентов нужен объём бака.</span></div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--muted);cursor:pointer"><input type="checkbox" id="carFuelManual" style="margin-top:2px"><span><b style="color:var(--text)">Ручной ввод топлива</b><br>Не использовать ГЛОНАСС для топлива этой машины — например, когда датчик врёт или синка нет.</span></label>
     <div class="odometer-diag" id="carOdoDiag"></div>
@@ -2827,7 +2828,8 @@ function normalizeState() {
       odometerLog: Array.isArray(car.odometerLog) ? car.odometerLog.slice(-20) : [],
       fuelLevel: Math.max(0, num(car.fuelLevel)),
       fuelManual: Boolean(car.fuelManual),
-      fuelSensorMode: car.fuelSensorMode === 'percent' || (isFuelTestCar && resolvedTank >= 70) ? 'percent' : 'liters',
+      fuelSensorMode: car.fuelSensorMode === 'percent' ? 'percent' : 'liters',
+      fuelReserve: clamp(num(car.fuelReserve), 0, Math.max(0, resolvedTank - 1)),
       tank: resolvedTank,
       fuelNorm: isFuelTestCar && (!num(car.fuelNorm) || num(car.fuelNorm) === 15) ? 15.6 : ((car.fuelNorm === undefined || car.fuelNorm === null || car.fuelNorm === '') ? 15 : Math.max(0, num(car.fuelNorm))),
       insurance,
@@ -3109,24 +3111,34 @@ function carFuelMode(car) {
   return car?.fuelSensorMode === 'percent' ? 'percent' : 'liters';
 }
 
-function carFuel(car) {
+function carFuelReserve(car) {
   const tank = Math.max(1, num(car?.tank) || 60);
-  if (carFuelMode(car) === 'percent') return Math.max(0, (carFuelPercent(car) / 100) * tank);
+  return clamp(num(car?.fuelReserve), 0, Math.max(0, tank - 1));
+}
+
+function carFuelCapacity(car) {
+  return Math.max(1, Math.max(1, num(car?.tank) || 60) - carFuelReserve(car));
+}
+
+function carFuel(car) {
+  const capacity = carFuelCapacity(car);
+  if (carFuelMode(car) === 'percent') return Math.max(0, (carFuelPercent(car) / 100) * capacity);
   const telemetry = glonassForCar(car);
   const raw = !car?.fuelManual && telemetry && hasNumber(telemetry.fuelLevel) ? Number(telemetry.fuelLevel) : null;
-  if (raw !== null) return Math.max(0, raw);
+  if (raw !== null) return Math.max(0, raw - carFuelReserve(car));
   const percent = !car?.fuelManual && telemetry && hasNumber(telemetry.fuelPercent) ? Number(telemetry.fuelPercent) : null;
-  return Math.max(0, percent !== null ? (percent / 100) * tank : num(car?.fuelLevel));
+  return Math.max(0, percent !== null ? (percent / 100) * capacity : num(car?.fuelLevel));
 }
 
 function carFuelPercent(car) {
   const telemetry = glonassForCar(car);
-  const tank = Math.max(1, num(car?.tank) || 60);
+  const capacity = carFuelCapacity(car);
+  const reserve = carFuelReserve(car);
   const telemetryPercent = !car?.fuelManual && telemetry && hasNumber(telemetry.fuelPercent) ? Number(telemetry.fuelPercent) : null;
   if (carFuelMode(car) === 'percent') {
     if (!car?.fuelManual && telemetry && hasNumber(telemetry.fuelLevel)) {
       const unit = String(telemetry.fuelUnit || '').toLowerCase();
-      if (unit.includes('л') || unit.includes('l')) return clamp((Number(telemetry.fuelLevel) / tank) * 100, 0, 100);
+      if (unit.includes('л') || unit.includes('l')) return clamp(((Number(telemetry.fuelLevel) - reserve) / capacity) * 100, 0, 100);
       if (unit.includes('%')) return clamp(Number(telemetry.fuelLevel), 0, 100);
     }
     if (telemetryPercent !== null) return clamp(telemetryPercent, 0, 100);
@@ -3134,8 +3146,9 @@ function carFuelPercent(car) {
     return clamp(raw, 0, 100);
   }
   const raw = !car?.fuelManual && telemetry && hasNumber(telemetry.fuelLevel) ? Number(telemetry.fuelLevel) : null;
-  if (raw !== null) return clamp((raw / tank) * 100, 0, 100);
-  return clamp(telemetryPercent !== null ? telemetryPercent : num(car?.fuelLevel), 0, 100);
+  if (raw !== null) return clamp(((raw - reserve) / capacity) * 100, 0, 100);
+  if (telemetryPercent !== null) return clamp(telemetryPercent, 0, 100);
+  return clamp((num(car?.fuelLevel) / capacity) * 100, 0, 100);
 }
 
 function syncFuelModeInputs(car = null) {
@@ -3994,13 +4007,14 @@ function carCard(car, index) {
     <div class="compact-summary">
       <span class="compact-pill ${fuelClass}">${icon('fuel')} ${fuelMode === 'percent' ? `${fmtNum(fuelPercent)}%` : `${fmtLiters(fuelLiters)} л`}</span>
       <span class="compact-pill">${icon('gauge')} ${odometerKnown ? `${fmtNum(odometer)} км` : '—'}</span>
+      ${dailyMileage !== null ? `<span class="compact-pill">${icon('route')} ${fmtNum(dailyMileage)} км сегодня</span>` : ''}
       ${['danger', 'warn'].includes(insurance.status) ? `<span class="compact-pill ${insurance.status}">${icon('shield')} ${insurance.status === 'danger' ? 'просрочена' : 'скоро'}</span>` : ''}
     </div>
     <div class="car-metrics">
       <div class="car-metric"><span>Пробег${telemetry ? (car.odometerSync ? ' · спидометр + ГЛОНАСС' : ' · ГЛОНАСС') : ''}</span><strong>${odometerKnown ? `${fmtNum(odometer)} <small>км</small>` : '—'}</strong></div>
       <div class="car-metric"><span>Топливо${fuelFromTelemetry ? ' · ГЛОНАСС' : car.fuelManual ? ' · вручную' : ''}</span><strong>${fuelMode === 'percent' ? `${fmtNum(fuelPercent)} <small>%</small>` : `${fmtLiters(fuelLiters)} <small>л</small>`}</strong></div>
     </div>
-    ${dailyMileage !== null ? `<div class="telemetry-line">${icon('route', 'icon-sm')} За 24 ч по ГЛОНАСС: <b>${fmtNum(dailyMileage)} км</b></div>` : ''}
+    ${dailyMileage !== null ? `<div class="telemetry-line">${icon('route', 'icon-sm')} За сегодня по ГЛОНАСС: <b>${fmtNum(dailyMileage)} км</b></div>` : ''}
     <div class="fuel-top"><span>Бак ${Math.round(fuelPct)}%${fuelMode === 'percent' ? ` · ~${fmtLiters(fuelLiters)} л` : ''}</span><b>~${fmtNum(range)} км запаса</b></div>
     <div class="progress ${fuelClass} thin"><i style="width:${fuelPct}%"></i></div>
     <div class="insurance-line ${insurance.status}">${icon('shield', 'icon-sm')} ${esc(insurance.label)}</div>
@@ -5377,6 +5391,7 @@ function openCarModal(id = null) {
   syncFuelModeInputs(car || null);
   $('#carTank').value = car ? num(car.tank) : 60;
   $('#carNorm').value = car ? num(car.fuelNorm) : 15;
+  $('#carReserve').value = car ? num(car.fuelReserve) : 0;
   $('#carOdo').disabled = false;
   $('#carFuel').disabled = !!telemetry && !car?.fuelManual;
   $('#carOdoHint').hidden = false;
@@ -5472,7 +5487,8 @@ function saveCar() {
     return;
   }
   const telemetry = currentCar ? glonassForCar(currentCar) : null;
-  const odometerValue = Math.max(0, num($('#carOdo').value));
+  const odometerInput = Math.max(0, num($('#carOdo').value));
+  const odometerValue = odometerInput > 0 ? odometerInput : (currentCar ? carOdometer(currentCar) : 0);
   if (telemetry && hasNumber(telemetry.odometer) && odometerValue <= 0) {
     showToast('Введите реальный пробег по спидометру', 'error');
     $('#carOdo').focus();
@@ -5502,6 +5518,7 @@ function saveCar() {
     fuelManual: $('#carFuelManual').checked,
     fuelSensorMode: $('#carFuelMode').value === 'percent' ? 'percent' : 'liters',
     tank: Math.max(1, num($('#carTank').value) || 60),
+    fuelReserve: Math.max(0, num($('#carReserve').value)),
     fuelNorm: Math.max(0, num($('#carNorm').value)),
     insuranceNumber: $('#insPolicy').value.trim(),
     insuranceCompany: $('#insCompany').value.trim(),
@@ -7456,11 +7473,11 @@ function saveFuel() {
     cost,
     odometer
   });
+  const fuelCapacity = carFuelCapacity(car);
   if (carFuelMode(car) === 'percent') {
-    const tank = Math.max(1, num(car.tank) || 60);
-    car.fuelLevel = Math.min(100, num(car.fuelLevel) + (liters / tank) * 100);
+    car.fuelLevel = Math.min(100, num(car.fuelLevel) + (liters / fuelCapacity) * 100);
   } else {
-    car.fuelLevel = Math.min(num(car.tank) || Infinity, num(car.fuelLevel) + liters);
+    car.fuelLevel = Math.min(fuelCapacity, num(car.fuelLevel) + liters);
   }
   if (odometer > 0) applyManualOdometer(car, Math.max(num(car.odometer), odometer), 'fuel');
   saveNow();
