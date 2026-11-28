@@ -4007,6 +4007,7 @@ function carCard(car, index) {
     <div class="compact-summary">
       <span class="compact-pill ${fuelClass}">${icon('fuel')} ${fuelMode === 'percent' ? `${fmtNum(fuelPercent)}%` : `${fmtLiters(fuelLiters)} л`}</span>
       <span class="compact-pill">${icon('gauge')} ${odometerKnown ? `${fmtNum(odometer)} км` : '—'}</span>
+      ${dailyMileage !== null ? `<span class="compact-pill">${icon('route')} ${fmtNum(dailyMileage)} км сегодня</span>` : ''}
       ${['danger', 'warn'].includes(insurance.status) ? `<span class="compact-pill ${insurance.status}">${icon('shield')} ${insurance.status === 'danger' ? 'просрочена' : 'скоро'}</span>` : ''}
     </div>
     <div class="car-metrics">
