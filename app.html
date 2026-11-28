@@ -394,7 +394,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .compact-pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .compact-pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
 .compact-pill.danger{background:var(--danger-soft);color:var(--danger);border-color:transparent}
-@media(max-width:640px){.cars-view.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.cars-view.compact .car-card.expanded{grid-column:1/-1}}
+@media(max-width:640px){.cars-view.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.cars-view.compact .car-card.expanded{grid-column:1/-1}.cars-view.compact .car-card:not(.expanded) .car-actions{display:none}.cars-view.compact .car-card:not(.expanded) .car-title .plate{white-space:normal;overflow:visible;text-overflow:clip}}
 .car-card{
   position:relative;overflow:hidden;padding:18px;border-radius:var(--radius);
   background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);
