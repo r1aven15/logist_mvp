@@ -210,6 +210,8 @@ def build_manifest(zip_name: str | None, files: list[Path]) -> dict:
             "github": "https://github.com/r1aven15/logist_mvp",
             "branch": "https://github.com/r1aven15/logist_mvp/tree/openhands/restore-2026-11-25",
             "preview_app": "https://r1aven15.github.io/logist_mvp/app.html",
+            "apk": "https://r1aven15.github.io/logist_mvp/autopark-control-v2.4.apk",
+            "apk_icon": "https://r1aven15.github.io/logist_mvp/icon-v2.4.png",
             "preview_demo": "https://r1aven15.github.io/logist_mvp/demo-krsk.html",
             "preview_offer": "https://r1aven15.github.io/logist_mvp/offer-krsk.html",
             "preview_offer_pdf": "https://r1aven15.github.io/logist_mvp/offer-krsk.pdf",
@@ -306,15 +308,24 @@ def send_email(zip_path: Path | None, manifest: dict, recipient: str, full: bool
 - Короткая версия: {links.get('preview_max')}
 - PDF короткой версии: {links.get('preview_max_pdf')}
 - GitHub-ветка: {links.get('branch')}
+- APK для Android: {links.get('apk')}
+- Иконка APK 2.4: {links.get('apk_icon')}
 - Пакет восстановления без секретов: {links.get('restore_pack')}
 - Промпт для нового чата: {links.get('restore_prompt')}
 
 Контекст сейчас: {context_line}.
 
-Что важно по проекту:
-- ГЛОНАСС: job в GitHub Actions + локальный цикл каждые 5 минут; последний синк 34,05 л / 48,76%.
-- VK: сообщество club243705360, 44 поста (2 в день) до 19.12.2026; карточки товаров пока не делаем.
-- 750: данные ГЛОНАСС без поправки; в карточке выбран режим «Литры». Если датчик завышает — калибровать на стороне ГЛОНАСС.
+Что сделано к 28.11.2026:
+- Восстановление из бэкапа: архив распакован, README_RESTORE.md и MANIFEST.json прочитаны, restore.py --force выполнен.
+- Проверено: firebaseConfig на месте, строка const DOC_REF = doc(db, "gazelle_app", "main_data"); не изменена.
+- Синтаксис модульного скрипта проверен; приложение открыто.
+- Firestore доступен; резервные JSON лежат в data/firestore-main_data.json и data/firestore-backups.json.
+- ГЛОНАСС: ручной синк выполнен 28.11.2026 в 13:37 UTC. 750 (о750тс124) — 157,78 км за сегодня; 840 (у840уа124) — 0,01 км; машины 850 в списке ГЛОНАСС нет.
+- Автоматический GitHub-cron для glonass-sync не срабатывает; нужен внешний cron/Render или Firebase Blaze. Пока данные обновляются ручным запуском.
+- Приложение: v24, мобильные карточки и номер машины исправлены.
+- APK: v2.4 с новой иконкой; старые APK не удалены; вход через APK теперь идёт на живой сайт, поэтому Referer для Firebase корректный.
+- VK: 3 контентных поста + смена фото; MAX: 11 сообщений. Публикации живые.
+- Логин для всех: laurent2015@bk.ru; пароль не менялся.
 
 Как продолжить в новом чате:
 «Прочитай /workspace/project/RESTORE_CONTEXT.md и продолжай».
