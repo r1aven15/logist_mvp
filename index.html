@@ -4081,7 +4081,7 @@ async function saveState() {
     localDirty = false;
     cacheState("save");
     maybeDeviceBackup();
-    await maybeCreateCloudBackup("auto");
+    void maybeCreateCloudBackup("auto");
   } catch (e) {
     cacheState("save-error");
     console.error(e);
