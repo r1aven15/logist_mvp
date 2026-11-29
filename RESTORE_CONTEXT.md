@@ -1,6 +1,6 @@
 # Автопарк Контроль — контекст для восстановления
 
-Обновлено: 2026-11-27, 13:56 по Красноярску.
+Обновлено: 2026-11-29, по Красноярску.
 
 ## Кто я
 
@@ -21,14 +21,14 @@
 
 - Проект: `/workspace/project`
 - GitHub: `https://github.com/r1aven15/logist_mvp`
-- Публичный сайт: `https://r1aven15.github.io/logist_mvp/` (обновлён 26.11.2026, `gh-pages` commit `fd92078`, service worker `v17`, APK v2.2).
+- Публичный сайт: `https://r1aven15.github.io/logist_mvp/` (обновлён 29.11.2026, `gh-pages` commit `9453b1f`, service worker `v28`, APK v3.0).
 - Демо (постоянная ссылка): `https://r1aven15.github.io/logist_mvp/demo-krsk.html`
 - Рабочее приложение: `index.html` (корень сайта), `app.html` (PWA, `noindex`).
 - Демо: `demo.html`, `demo-krsk.html`, `demo-standalone.html`, `demo-krsk-standalone.html`. Это офлайн-сборка: `DEMO = true`, Firebase SDK не загружается.
 - Презентации: `offer-krsk.html` / `offer-krsk.pdf`, `max.html` / `max-presentation.pdf`.
-- Скачивание: `download.html`, APK v2.2 в корне проекта (v1.9/v2.0/v2.1 сохранены).
+- Скачивание: `download.html`, APK v3.0 в корне проекта (v2.2 и более старые сохранены).
 - CRM и боты: `crm/` (`max_bot.py`, `chat.html`, `knowledge.json`, `max_channel_*`), `outreach/` (рассылка), `sync_glonass.py`.
-- Android: `android/` (assets обновлены до v2.2); актуальный APK v2.2 лежит в корне, v1.9/v2.0/v2.1 сохранены рядом.
+- Android: `android/` — APK v3.0 открывает живой сайт `https://r1aven15.github.io/logist_mvp/`; старые APK сохранены рядом.
 - Данные: `data/firestore-main_data.json`, `data/firestore-backups.json` (реальные, не публиковать).
 - Секреты: `secrets/CREDENTIALS.md`, `.secrets/` (не публиковать).
 
@@ -104,7 +104,8 @@
 - GitHub Actions `glonass-sync.yml`: оставлен для ручного запуска; автозапуск перенесён в job `glonass` файла `max-channel.yml`. Секреты добавлены.
 - Демо переведено в офлайн-режим, данные вымышленные (Volvo, Ford, KAMAZ, Hyundai; 37 рейсов). Реальные названия организаций и номера машин убраны.
 - Со страницы входа убран предзаполненный email.
-- APK v1.9/v2.0/v2.1 сохранены; APK v2.2 пересобран и опубликован, ссылка в `download.html` обновлена.
+- APK v3.0 опубликован и открывает живой сайт; v1.9/v2.0/v2.1/v2.2 сохранены, ссылка в `download.html` обновлена.
+- «Контрагенты» добавлены в `app.html`, `index.html` и постоянное демо `demo-krsk.html`: реквизиты, контакты, оплаты, долг, импорт CSV и отчёт.
 - `.gitignore` защищает `secrets/`, `.secrets/`, `backup/`, `data/`, лиды, логи и `.env`.
 - Публичный бэкап `backup/ap-2026-11-23-7f3c9a2e.zip` оставлен по просьбе Владимира. Не удалять без отдельной команды. Детали безопасности — в `crm/SECURITY.md`.
 
@@ -114,7 +115,7 @@
 - `download.html`: `outreach-kit.zip` и старые ссылки `backup/...` отдают 404.
 - Скиллы из другого чата — обсудить позже.
 - 750-я машина: бак принят 70 л (может быть 80), норма 15,6 л/100 км, режим **литры**; фактический расход 27.11 ≈18 л/100 км. Поправку не используем; если датчик врёт — калибровать на стороне ГЛОНАСС.
-- APK v2.2 пересобран (versionCode 12, versionName 2.2, та же подпись): внутри СТС/КАСКО, топливо в процентах, ручной ввод и корректный разбор литров ГЛОНАСС. Runtime-тест на Android-устройстве не проводился — только проверка `aapt`/`apksigner` и asset-файлов.
+- APK v3.0 (versionCode 15, versionName 3.0, та же подпись) открывает живой сайт; изменения веб-версии подхватываются автоматически. Runtime-тест на Android-устройстве не проводился.
 - PDF-документы: если Firebase Storage недоступен, файлы хранятся data URL; в карточке стоит лимит ~900 КБ на все файлы.
 - VK: карточки товаров пока не делать — Владимир сказал, что ему некогда; тексты и картинки лежат в `crm/vk_market_cards.md` на будущее.
 - VK: токен сообщества был в переписке — перевыпустить после запуска.
