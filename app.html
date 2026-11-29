@@ -2234,6 +2234,7 @@ let cloudReady = false;
 let usingLocalCache = false;
 let backupInFlight = false;
 let flushInFlight = false;
+let localDirty = false;
 let cloudStarted = false;
 let currentUser = null;
 
@@ -3382,6 +3383,7 @@ async function flushPendingSave() {
   try {
     await setDoc(DOC_REF, pending.state);
     clearPendingSave();
+    localDirty = false;
     cacheState('save');
     setSync('saved');
     showToast('Локальные изменения отправлены в облако', 'success');
@@ -3497,6 +3499,7 @@ async function saveState() {
   if (!cloudReady) {
     cacheState("local-only");
     writePendingSave("cloud-not-ready");
+    localDirty = false;
     maybeDeviceBackup();
     setSync("pending");
     return;
@@ -3505,12 +3508,14 @@ async function saveState() {
   try {
     await setDoc(DOC_REF, state);
     clearPendingSave();
+    localDirty = false;
     cacheState("save");
     maybeDeviceBackup();
     await maybeCreateCloudBackup("auto");
   } catch (e) {
     cacheState("save-error");
     writePendingSave("save-error");
+    localDirty = false;
     maybeDeviceBackup();
     setSync("pending");
     console.error(e);
@@ -3537,6 +3542,7 @@ function setSync(mode) {
 
 function queueSave() {
   if (!isLoaded) return;
+  localDirty = true;
   setSync(DEMO ? 'demo' : 'saving');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -3552,6 +3558,7 @@ function queueSave() {
 
 async function saveNow() {
   if (!isLoaded) return;
+  localDirty = true;
   clearTimeout(saveTimer);
   setSync(DEMO ? 'demo' : 'saving');
   try {
@@ -8735,7 +8742,19 @@ if (!DEMO) {
     maybeDeviceBackup();
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void flushPendingSave();
+    if (document.hidden) {
+      if (isLoaded) {
+        cacheState('hidden');
+        if (localDirty) writePendingSave('hidden');
+      }
+    } else {
+      void flushPendingSave();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (DEMO || !isLoaded) return;
+    cacheState('pagehide');
+    if (localDirty) writePendingSave('pagehide');
   });
 }
 
