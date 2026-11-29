@@ -1372,7 +1372,7 @@ body.auth-locked{overflow:hidden}
           <div class="trip-toolbar" style="margin-bottom:12px">
             <div class="search">
               <svg class="icon"><use href="#i-search"/></svg>
-              <input class="input" id="contractorSearch" type="search" placeholder="Название, телефон, email, город…" autocomplete="off">
+              <input class="input" id="contractorSearch" type="search" placeholder="Название, телефон, email, адрес…" autocomplete="off">
             </div>
             <select class="input" id="contractorTypeFilter" aria-label="Тип контрагента">
               <option value="">Все типы</option>
@@ -2252,8 +2252,7 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="contractorPhone">Телефон</label><input class="input" id="contractorPhone" type="tel" placeholder="+7 902 000-00-00" autocomplete="tel"></div>
       <div class="field"><label for="contractorEmail">Email</label><input class="input" id="contractorEmail" type="email" placeholder="office@example.ru" autocomplete="email"></div>
       <div class="field"><label for="contractorWebsite">Сайт</label><input class="input" id="contractorWebsite" placeholder="example.ru" autocomplete="url"></div>
-      <div class="field"><label for="contractorCity">Город</label><input class="input" id="contractorCity" placeholder="Красноярск" autocomplete="address-level2"></div>
-      <div class="field"><label for="contractorAddress">Адрес</label><input class="input" id="contractorAddress" placeholder="ул. Ленина, 1" autocomplete="street-address"></div>
+      <div class="field" style="grid-column:1/-1"><label for="contractorAddress">Город и адрес</label><input class="input" id="contractorAddress" placeholder="Красноярск, ул. Ленина, 1" autocomplete="street-address"></div>
       <div class="field" style="grid-column:1/-1"><label for="contractorNote">Комментарий</label><input class="input" id="contractorNote" placeholder="Условия, договор, особенности" autocomplete="off"></div>
     </div>
     <div class="form-section">
@@ -2965,6 +2964,14 @@ function normalizeContractorPayment(value = {}) {
   };
 }
 
+function combineCityAddress(city = '', address = '') {
+  const c = String(city || '').trim();
+  const a = String(address || '').trim();
+  if (!c) return a;
+  if (!a) return c;
+  return a.toLowerCase().includes(c.toLowerCase()) ? a : `${c}, ${a}`;
+}
+
 function normalizeContractor(item = {}, index = 0) {
   const type = CONTRACTOR_TYPES[item.type] ? item.type : 'customer';
   return {
@@ -2978,8 +2985,7 @@ function normalizeContractor(item = {}, index = 0) {
     phone: String(item.phone || '').trim(),
     email: String(item.email || '').trim(),
     website: String(item.website || '').trim().replace(/^https?:\/\//i, ''),
-    city: String(item.city || '').trim(),
-    address: String(item.address || '').trim(),
+    address: combineCityAddress(item.city, item.address),
     bank: String(item.bank || '').trim(),
     bankAccount: String(item.bankAccount || '').trim(),
     contract: String(item.contract || '').trim(),
@@ -3418,9 +3424,9 @@ function buildDemoState() {
   ];
   const organizations = ['ИП Петров', 'ООО Пример', 'ООО Вектор'];
   const contractors = [
-    { id: 'demo-contractor-1', name: 'ООО «ТрансЛайн»', type: 'customer', inn: '2460123456', contact: 'Смирнов Андрей', phone: '+7 902 111-22-33', email: 'office@transline.ru', website: 'transline.ru', city: 'Красноярск', address: 'ул. Дубровинского, 12', note: 'Постоянные рейсы по краю' },
-    { id: 'demo-contractor-2', name: 'ООО «Северный путь»', type: 'customer', inn: '2460654321', contact: 'Орлова Мария', phone: '+7 902 222-33-44', email: 'logist@severput.ru', website: 'severput.ru', city: 'Красноярск', address: 'пр. Мира, 45', note: 'Межгород, оплата по счёту' },
-    { id: 'demo-contractor-3', name: 'ИП Смирнов', type: 'supplier', inn: '246300123456', contact: 'Смирнов Игорь', phone: '+7 902 333-44-55', email: 'smirnov@mail.ru', website: '', city: 'Красноярск', address: 'ул. Калинина, 8', note: 'Запчасти и расходники' }
+    { id: 'demo-contractor-1', name: 'ООО «ТрансЛайн»', type: 'customer', inn: '2460123456', contact: 'Смирнов Андрей', phone: '+7 902 111-22-33', email: 'office@transline.ru', website: 'transline.ru', address: 'Красноярск, ул. Дубровинского, 12', note: 'Постоянные рейсы по краю' },
+    { id: 'demo-contractor-2', name: 'ООО «Северный путь»', type: 'customer', inn: '2460654321', contact: 'Орлова Мария', phone: '+7 902 222-33-44', email: 'logist@severput.ru', website: 'severput.ru', address: 'Красноярск, пр. Мира, 45', note: 'Межгород, оплата по счёту' },
+    { id: 'demo-contractor-3', name: 'ИП Смирнов', type: 'supplier', inn: '246300123456', contact: 'Смирнов Игорь', phone: '+7 902 333-44-55', email: 'smirnov@mail.ru', website: '', address: 'Красноярск, ул. Калинина, 8', note: 'Запчасти и расходники' }
   ];
   contractors[0].kpp = '246001001';
   contractors[0].ogrn = '1022400000001';
@@ -8118,7 +8124,7 @@ function renderContractorList() {
     if (contractorFilters.debt === 'debt' && debt <= 0) return false;
     if (contractorFilters.debt === 'paid' && debt > 0) return false;
     if (q) {
-      const hay = [c.name, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.city, c.address, c.contract, c.bank, c.bankAccount, c.note, contractorTypeInfo(c.type).label,
+      const hay = [c.name, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.address, c.contract, c.bank, c.bankAccount, c.note, contractorTypeInfo(c.type).label,
         ...(c.contacts || []).flatMap(item => [item.role, item.name, item.phone, item.email])]
         .join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -8155,7 +8161,7 @@ function renderContractorList() {
       c.website ? `<a href="${esc(contractorWebsiteHref(c.website))}" target="_blank" rel="noopener" data-contact-link>${esc(c.website)}</a>` : ''
     ].filter(Boolean).join('');
     const extraContacts = (c.contacts || []).map(item => [contractorContactRoleLabel(item.role), item.name, item.phone].filter(Boolean).join(' · ')).filter(Boolean);
-    const sub = [typeInfo.label, c.contact, c.city, c.inn ? `ИНН ${c.inn}` : '', contractorPaymentTermLabel(c)].filter(Boolean).join(' · ');
+    const sub = [typeInfo.label, c.contact, c.inn ? `ИНН ${c.inn}` : '', contractorPaymentTermLabel(c)].filter(Boolean).join(' · ');
     const debtClass = debt > 0 ? 'out' : 'in';
     const debtText = debt > 0 ? `долг ${fmtMoney(debt)}` : debt < 0 ? `переплата ${fmtMoney(-debt)}` : 'оплачено';
     return `<div class="contractor-row" data-edit-contractor="${esc(c.id)}">
@@ -8244,7 +8250,6 @@ function openContractorModal(id = null, options = {}) {
   $('#contractorPhone').value = contractor?.phone || '';
   $('#contractorEmail').value = contractor?.email || '';
   $('#contractorWebsite').value = contractor?.website || '';
-  $('#contractorCity').value = contractor?.city || '';
   $('#contractorAddress').value = contractor?.address || '';
   $('#contractorBank').value = contractor?.bank || '';
   $('#contractorBankAccount').value = contractor?.bankAccount || '';
@@ -8284,7 +8289,6 @@ function saveContractor() {
     phone: $('#contractorPhone').value.trim(),
     email: $('#contractorEmail').value.trim(),
     website: $('#contractorWebsite').value.trim().replace(/^https?:\/\//i, ''),
-    city: $('#contractorCity').value.trim(),
     address: $('#contractorAddress').value.trim(),
     bank: $('#contractorBank').value.trim(),
     bankAccount: $('#contractorBankAccount').value.trim(),
@@ -8461,7 +8465,7 @@ const CONTRACTOR_CSV_FIELDS = {
   email: ['email', 'почта', 'электроннаяпочта'],
   website: ['сайт', 'website', 'site'],
   city: ['город', 'city'],
-  address: ['адрес', 'address'],
+  address: ['адрес', 'городиадрес', 'городадрес', 'address'],
   bank: ['банк', 'bank'],
   bankAccount: ['расчетныйсчет', 'рс', 'bankaccount', 'счет'],
   contract: ['договор', 'contract'],
@@ -8498,8 +8502,7 @@ function contractorImportPayload(row, map) {
     phone: value('phone'),
     email: value('email'),
     website: value('website').replace(/^https?:\/\//i, ''),
-    city: value('city'),
-    address: value('address'),
+    address: combineCityAddress(value('city'), value('address')),
     bank: value('bank'),
     bankAccount: value('bankAccount'),
     contract: value('contract'),
@@ -8525,7 +8528,7 @@ async function importContractorCSV(file) {
         || normKey(c.name) === normKey(payload.name));
       if (existing) {
         let changed = false;
-        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'city', 'address', 'bank', 'bankAccount', 'contract', 'note'].forEach(field => {
+        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'address', 'bank', 'bankAccount', 'contract', 'note'].forEach(field => {
           if (!existing[field] && payload[field]) { existing[field] = payload[field]; changed = true; }
         });
         if (!existing.paymentTermDays && payload.paymentTermDays) { existing.paymentTermDays = payload.paymentTermDays; changed = true; }
@@ -8626,8 +8629,8 @@ function exportContractorsCSV() {
     showToast('Нет контрагентов для экспорта', 'error');
     return;
   }
-  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Город', 'Адрес', 'Банк', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
-  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.city, c.address, c.bank, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
+  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Город и адрес', 'Банк', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
+  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.address, c.bank, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
   downloadFile(`kontragenty-${todayISO()}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
   showToast(`Экспортировано: ${list.length} ${plural(list.length, ['контрагент', 'контрагента', 'контрагентов'])}`);
 }
