@@ -478,7 +478,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .trip-toolbar .input{width:auto;min-width:130px}
 .trip-toolbar .search .input{width:100%}
 .trip-table{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface-2)}
-.trip-head,.trip-row{display:grid;grid-template-columns:1.02fr 1.12fr 1.06fr 1.38fr 1.02fr .9fr .9fr .94fr 72px;gap:9px;align-items:center;padding:11px 14px}
+.trip-head,.trip-row{display:grid;grid-template-columns:1.02fr 1.12fr 1.06fr 1.38fr 1.06fr .95fr .9fr .9fr .94fr 72px;gap:9px;align-items:center;padding:11px 14px}
 .trip-head{font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--surface-3);border-bottom:1px solid var(--border)}
 .trip-row{border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
 .trip-row:last-child{border-bottom:0}
@@ -568,6 +568,9 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .check-row input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;min-width:0}
 .field>label{font-size:11.5px;font-weight:700;color:var(--text-2)}
+.field-inline{display:flex;align-items:center;gap:8px}
+.field-inline .input{flex:1;min-width:0}
+.field-inline .btn{flex:0 0 auto;height:42px;padding:0 12px;white-space:nowrap}
 .field .hint-text{font-size:10.5px;color:var(--muted);line-height:1.35}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid-2 .field{margin-bottom:0}
@@ -586,6 +589,34 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .org-main{flex:1;min-width:0}
 .org-main strong{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .org-main span{display:block;font-size:10.5px;color:var(--muted)}
+.contractor-list{display:flex;flex-direction:column;gap:8px}
+.contractor-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.contractor-row:hover{border-color:var(--border-strong);background:var(--surface-solid);transform:translateY(-1px)}
+.contractor-avatar{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:850;letter-spacing:-.03em;flex:0 0 auto}
+.contractor-main{flex:1;min-width:0}
+.contractor-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.contractor-title strong{font-size:13.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contractor-sub{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.contractor-contacts{display:flex;flex-wrap:wrap;gap:4px 13px;margin-top:7px;font-size:11px;color:var(--text-2)}
+.contractor-contacts a,.contractor-contacts span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:inherit;text-decoration:none}
+.contractor-contacts a:hover{color:var(--accent);text-decoration:underline}
+.contractor-stats{min-width:112px;text-align:right;flex:0 0 auto}
+.contractor-stats span{display:block;font-size:9px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.contractor-stats b{display:block;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+.contractor-actions{display:flex;gap:3px;flex:0 0 auto}
+.contractor-stats small{display:block;font-size:10.5px;font-weight:700;margin-top:3px;color:var(--muted)}
+.contractor-stats small.out{color:var(--danger)}
+.contractor-stats small.in{color:var(--success)}
+.contact-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 32px;gap:8px;align-items:center;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2)}
+.contact-row .input{height:36px;font-size:12px}
+.contact-row .icon-btn{width:30px;height:30px}
+.payment-row{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px}
+.payment-row .payment-main{flex:1;min-width:0}
+.payment-row .payment-main strong{display:block;font-weight:700}
+.payment-row .payment-main span{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.payment-row .payment-amount{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:700px){.contact-row{grid-template-columns:1fr 1fr 32px}.contact-row [data-contact-field="role"],.contact-row [data-contact-field="name"],.contact-row [data-contact-field="email"]{grid-column:span 1}.contact-row [data-contact-field="name"]{grid-column:1/-1}.contact-row [data-contact-field="email"]{grid-column:1/-2}.contact-row [data-remove-contact]{grid-column:3;grid-row:1}}
+@media(max-width:640px){.contractor-row{align-items:flex-start;flex-wrap:wrap}.contractor-main{flex-basis:calc(100% - 58px)}.contractor-stats{width:100%;text-align:left;display:flex;align-items:baseline;gap:8px}.contractor-stats b{margin-top:0}.contractor-actions{margin-left:auto}}
 .info-list{display:flex;flex-direction:column;gap:9px}
 .info-item{display:flex;gap:10px;align-items:flex-start;font-size:11.5px;color:var(--muted);line-height:1.45}
 .info-item .icon{width:16px;height:16px;color:var(--accent);margin-top:1px}
@@ -1109,6 +1140,7 @@ body.auth-locked{overflow:hidden}
       <button class="nav-item" data-tab="warehouse"><span class="nav-ico"><svg class="icon"><use href="#i-box"/></svg></span>Склад<span class="nav-badge" id="navWarehouseBadge" hidden>0</span></button>
       <button class="nav-item" data-tab="service"><span class="nav-ico"><svg class="icon"><use href="#i-wrench"/></svg></span>Сервис</button>
       <button class="nav-item" data-tab="drivers"><span class="nav-ico"><svg class="icon"><use href="#i-user"/></svg></span>Водители</button>
+      <button class="nav-item" data-tab="contractors"><span class="nav-ico"><svg class="icon"><use href="#i-building"/></svg></span>Контрагенты<span class="nav-badge" id="navContractorsBadge" hidden>0</span></button>
       <button class="nav-item" data-tab="trips"><span class="nav-ico"><svg class="icon"><use href="#i-route"/></svg></span>Рейсы<span class="nav-badge" id="navTripsBadge">0</span></button>
       <button class="nav-item" data-tab="reports"><span class="nav-ico"><svg class="icon"><use href="#i-chart"/></svg></span>Отчёты</button>
       <button class="nav-item" data-tab="taxes"><span class="nav-ico"><svg class="icon"><use href="#i-calc"/></svg></span>Налоги</button>
@@ -1342,6 +1374,47 @@ body.auth-locked{overflow:hidden}
         </section>
       </section>
 
+      <!-- ================= КОНТРАГЕНТЫ ================= -->
+      <section class="view" data-view="contractors">
+        <div class="page-head">
+          <div>
+            <h1>Контрагенты</h1>
+            <p>Заказчики, поставщики, контакты и реквизиты для рейсов</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" data-import-contractors><svg class="icon icon-sm"><use href="#i-upload"/></svg> Импорт CSV</button>
+            <button class="btn" data-export="contractors"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV</button>
+            <button class="btn btn-primary" data-action="new-contractor"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Контрагент</button>
+            <input type="file" id="contractorImportFile" accept=".csv,text/csv" hidden>
+          </div>
+        </div>
+        <div class="kpi-grid" id="contractorKpis"></div>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Справочник</h2><p id="contractorSubtitle">Заказчики и поставщики</p></div>
+            <svg class="icon"><use href="#i-building"/></svg>
+          </div>
+          <div class="trip-toolbar" style="margin-bottom:12px">
+            <div class="search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input class="input" id="contractorSearch" type="search" placeholder="Название, телефон, email, город…" autocomplete="off">
+            </div>
+            <select class="input" id="contractorTypeFilter" aria-label="Тип контрагента">
+              <option value="">Все типы</option>
+              <option value="customer">Заказчики</option>
+              <option value="supplier">Поставщики</option>
+              <option value="both">Заказчики и поставщики</option>
+            </select>
+            <select class="input" id="contractorDebtFilter" aria-label="Долг">
+              <option value="">Все по долгу</option>
+              <option value="debt">Только с долгом</option>
+              <option value="paid">Без долга</option>
+            </select>
+          </div>
+          <div id="contractorList" class="contractor-list"></div>
+        </section>
+      </section>
+
       <!-- ================= РЕЙСЫ ================= -->
       <section class="view" data-view="trips">
         <div class="page-head">
@@ -1363,11 +1436,12 @@ body.auth-locked{overflow:hidden}
             <select class="input" id="tripMonth" aria-label="Месяц"></select>
             <select class="input" id="tripCarFilter" aria-label="Машина"></select>
             <select class="input" id="tripOrgFilter" aria-label="Организация"></select>
+            <select class="input" id="tripContractorFilter" aria-label="Контрагент"></select>
             <button class="btn btn-ghost btn-icon" id="tripReset" title="Сбросить фильтры" aria-label="Сбросить фильтры"><svg class="icon"><use href="#i-refresh"/></svg></button>
           </div>
           <div class="trip-table">
             <div class="trip-head">
-              <span>Дата</span><span>Машина</span><span>Водитель</span><span>Маршрут</span><span>Организация</span><span style="text-align:right">Доход</span><span style="text-align:right">Бензин</span><span style="text-align:right">Конторе</span><span></span>
+              <span>Дата</span><span>Машина</span><span>Водитель</span><span>Маршрут</span><span>Контрагент</span><span>Организация</span><span style="text-align:right">Доход</span><span style="text-align:right">Бензин</span><span style="text-align:right">Конторе</span><span></span>
             </div>
             <div id="tripRows"></div>
           </div>
@@ -1464,6 +1538,13 @@ body.auth-locked{overflow:hidden}
             <div id="reportDrivers" class="breakdown"></div>
           </section>
         </div>
+        <section class="card" style="margin-bottom:16px" id="contractorReportCard">
+          <div class="card-head">
+            <div><h2>По контрагентам</h2><p>Счёт и маржа за период; оплаты — за период, долг — на текущую дату</p></div>
+            <button class="btn btn-sm" data-export="contractor-report" type="button"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV</button>
+          </div>
+          <div id="reportContractors"></div>
+        </section>
         <section class="card">
           <div class="card-head">
             <div><h2>ГСМ и топливо</h2><p>Заправки и расход по рейсам за период</p></div>
@@ -1620,6 +1701,11 @@ body.auth-locked{overflow:hidden}
           </section>
 
           <section class="card">
+            <div class="card-head"><div><h2>Контрагенты</h2><p>Заказчики и поставщики для рейсов</p></div><button class="btn btn-sm btn-primary" data-tab="contractors">Открыть</button></div>
+            <div class="info-list"><div class="info-item"><svg class="icon"><use href="#i-building"/></svg><span id="contractorSettingsInfo">Справочник контактов и реквизитов</span></div></div>
+          </section>
+
+          <section class="card">
             <div class="card-head"><div><h2>Данные и резервные копии</h2><p>JSON — полный бэкап, CSV — для Excel и 1С</p></div><svg class="icon"><use href="#i-file"/></svg></div>
             <div class="info-list" style="margin-bottom:14px">
               <div class="info-item"><svg class="icon"><use href="#i-check"/></svg><span id="storageInfo"><b>Автосохранение</b> в Firebase + локальная копия на устройстве. Резервные копии создаются автоматически.</span></div>
@@ -1669,6 +1755,7 @@ body.auth-locked{overflow:hidden}
     <button data-tab="warehouse"><svg class="icon"><use href="#i-box"/></svg>Склад</button>
     <button data-tab="service"><svg class="icon"><use href="#i-wrench"/></svg>Сервис</button>
     <button data-tab="drivers"><svg class="icon"><use href="#i-user"/></svg>Водители</button>
+    <button data-tab="contractors"><svg class="icon"><use href="#i-building"/></svg>Контрагенты</button>
     <button data-tab="trips"><svg class="icon"><use href="#i-route"/></svg>Рейсы</button>
     <button data-tab="reports"><svg class="icon"><use href="#i-chart"/></svg>Отчёты</button>
     <button data-tab="taxes"><svg class="icon"><use href="#i-calc"/></svg>Налоги</button>
@@ -2077,7 +2164,16 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="tripDriver">Водитель</label><input class="input" id="tripDriver" list="driverList" placeholder="Иванов Пётр" autocomplete="off"><datalist id="driverList"></datalist></div>
       <div class="field"><label for="tripOrg">Организация</label><select class="input" id="tripOrg"><option value="">Не выбрано</option></select></div>
     </div>
-    <div class="field" style="margin-top:12px"><label for="tripRoute">Маршрут</label><input class="input" id="tripRoute" placeholder="Казань → Камск" autocomplete="off"></div>
+    <div class="field" style="margin-top:12px"><label for="tripRoute">Маршрут</label><input class="input" id="tripRoute" list="tripRouteList" placeholder="Казань → Камск" autocomplete="off"><datalist id="tripRouteList"></datalist></div>
+    <div class="field" style="margin-top:12px">
+      <label for="tripContractor">Контрагент / заказчик</label>
+      <div class="field-inline">
+        <select class="input" id="tripContractor"><option value="">Не выбран</option></select>
+        <button type="button" class="btn btn-sm btn-ghost" data-action="new-contractor" data-quick-contractor="1" title="Добавить контрагента" aria-label="Добавить контрагента"><svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+      </div>
+      <span class="hint-text">Кто заказчик рейса. Контакты и реквизиты — в разделе «Контрагенты».</span>
+      <div id="tripRateHint" class="hint-text" style="margin-top:3px"></div>
+    </div>
     <div class="grid-2" style="margin-top:12px">
       <div class="field"><label for="tripCalcAmount">Ставка рейса без НДС, ₽</label><input class="input" type="number" id="tripCalcAmount" min="0" step="0.01" placeholder="50 000" inputmode="decimal"><span class="hint-text">От неё считаем водителя и контору.</span></div>
       <div class="field"><label for="tripExpense">Бензин, ₽</label><input class="input" type="number" id="tripExpense" min="0" step="0.01" placeholder="0" inputmode="decimal"></div>
@@ -2164,6 +2260,74 @@ body.auth-locked{overflow:hidden}
   </div>
 </div>
 
+<!-- ================= МОДАЛКА: КОНТРАГЕНТ ================= -->
+<div class="modal-backdrop" id="contractorModal" aria-hidden="true">
+  <div class="modal" style="max-width:640px" role="dialog" aria-modal="true" aria-labelledby="contractorModalTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="contractorModalTitle">Новый контрагент</h3><p>Заказчик или поставщик, контакты и реквизиты</p></div>
+      <button class="icon-btn sm" data-close="contractorModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" id="contractorEditId">
+    <div class="grid-2">
+      <div class="field" style="grid-column:1/-1"><label for="contractorName">Название *</label><input class="input" id="contractorName" placeholder="ООО «ТрансЛайн»" autocomplete="off"></div>
+      <div class="field"><label for="contractorType">Тип</label><select class="input" id="contractorType"><option value="customer">Заказчик</option><option value="supplier">Поставщик</option><option value="both">Заказчик и поставщик</option></select></div>
+      <div class="field"><label for="contractorInn">ИНН</label><input class="input" id="contractorInn" placeholder="2460000000" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label for="contractorContact">Контактное лицо</label><input class="input" id="contractorContact" placeholder="Иванов Иван" autocomplete="off"></div>
+      <div class="field"><label for="contractorPhone">Телефон</label><input class="input" id="contractorPhone" type="tel" placeholder="+7 902 000-00-00" autocomplete="tel"></div>
+      <div class="field"><label for="contractorEmail">Email</label><input class="input" id="contractorEmail" type="email" placeholder="office@example.ru" autocomplete="email"></div>
+      <div class="field"><label for="contractorWebsite">Сайт</label><input class="input" id="contractorWebsite" placeholder="example.ru" autocomplete="url"></div>
+      <div class="field"><label for="contractorCity">Город</label><input class="input" id="contractorCity" placeholder="Красноярск" autocomplete="address-level2"></div>
+      <div class="field"><label for="contractorAddress">Адрес</label><input class="input" id="contractorAddress" placeholder="ул. Ленина, 1" autocomplete="street-address"></div>
+      <div class="field" style="grid-column:1/-1"><label for="contractorNote">Комментарий</label><input class="input" id="contractorNote" placeholder="Условия, договор, особенности" autocomplete="off"></div>
+    </div>
+    <div class="form-section">
+      <div class="card-head" style="margin-bottom:8px"><div><h3>Дополнительные контакты</h3><p>Диспетчер, бухгалтер, руководитель</p></div><button type="button" class="btn btn-sm btn-ghost" data-add-contact><svg class="icon icon-sm"><use href="#i-plus"/></svg> Контакт</button></div>
+      <div id="contractorContacts"></div>
+    </div>
+    <div class="form-section">
+      <div class="card-head" style="margin-bottom:8px"><div><h3>Реквизиты и договор</h3><p>Для счетов и сверки</p></div><svg class="icon"><use href="#i-file"/></svg></div>
+      <div class="grid-2">
+        <div class="field"><label for="contractorKpp">КПП</label><input class="input" id="contractorKpp" placeholder="246001001" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="contractorOgrn">ОГРН / ОГРНИП</label><input class="input" id="contractorOgrn" placeholder="1022400000000" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="contractorBank">Банк</label><input class="input" id="contractorBank" placeholder="ПАО Сбербанк" autocomplete="off"></div>
+        <div class="field"><label for="contractorBankAccount">Расчётный счёт</label><input class="input" id="contractorBankAccount" placeholder="40702810000000000000" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="contractorContract">Договор</label><input class="input" id="contractorContract" placeholder="№ 12 от 01.01.2026" autocomplete="off"></div>
+        <div class="field"><label for="contractorPaymentTermDays">Отсрочка, дней</label><input class="input" id="contractorPaymentTermDays" type="number" min="0" step="1" placeholder="14" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="contractorModal">Отмена</button>
+      <button class="btn btn-primary" id="contractorSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ОПЛАТА КОНТРАГЕНТУ ================= -->
+<div class="modal-backdrop" id="paymentModal" aria-hidden="true">
+  <div class="modal" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="paymentModalTitle">Оплата контрагенту</h3><p id="paymentSubtitle">Оплата по счёту</p></div>
+      <button class="icon-btn sm" data-close="paymentModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" id="paymentContractorId">
+    <div class="grid-2">
+      <div class="field"><label for="paymentDate">Дата</label><input class="input" type="date" id="paymentDate"></div>
+      <div class="field"><label for="paymentAmount">Сумма, ₽</label><input class="input" type="number" id="paymentAmount" min="0" step="0.01" placeholder="10 000" inputmode="decimal"></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label for="paymentNote">Комментарий</label><input class="input" id="paymentNote" placeholder="Номер платёжного поручения" autocomplete="off"></div>
+    <div class="form-section">
+      <div class="card-head" style="margin-bottom:8px"><div><h3>История оплат</h3><p>Можно удалить ошибочную запись</p></div><svg class="icon"><use href="#i-coins"/></svg></div>
+      <div id="paymentHistory"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="paymentModal">Отмена</button>
+      <button class="btn btn-primary" id="paymentSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Добавить оплату</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= МОДАЛКА: ПОДТВЕРЖДЕНИЕ ================= -->
 <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
   <div class="modal" style="max-width:420px" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
@@ -2244,7 +2408,15 @@ const DEMO = new URLSearchParams(location.search).has('demo') || /\/demo[^/]*(\.
 /* ============================================================
    2. КОНСТАНТЫ И УТИЛИТЫ
    ============================================================ */
-const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'service', 'trips', 'reports', 'taxes', 'settings'];
+const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'contractors', 'service', 'trips', 'reports', 'taxes', 'settings'];
+
+const CONTRACTOR_TYPES = {
+  customer: { label: 'Заказчик', short: 'заказчик' },
+  supplier: { label: 'Поставщик', short: 'поставщик' },
+  both: { label: 'Заказчик и поставщик', short: 'оба' }
+};
+const CONTRACTOR_CONTACT_ROLES = { dispatcher: 'Диспетчер', accountant: 'Бухгалтер', director: 'Руководитель', manager: 'Менеджер', driver: 'Водитель', other: 'Другой' };
+function contractorContactRoleLabel(role) { return CONTRACTOR_CONTACT_ROLES[role] || 'Контакт'; }
 const CAR_TYPES = {
   van: { label: 'Фургон / малотоннаж', short: 'Фургон' },
   truck: { label: 'Грузовик', short: 'Грузовик' },
@@ -2598,6 +2770,7 @@ let state = {
   warehouse: [],
   drivers: [],
   organizations: ["ИП Петров", "ООО Пример"],
+  contractors: [],
   theme: 'light',
   viewMode: 'grid',
   isNdsPayer: false,
@@ -2613,7 +2786,10 @@ let glonassVehicles = {};
 let glonassStatus = null;
 let saveTimer = null;
 let confirmResolver = null;
-const tripFilters = { q: '', month: '', carId: '', org: '' };
+let contractorQuickAdd = false;
+let contractorContactsDraft = [];
+const tripFilters = { q: '', month: '', carId: '', org: '', contractorId: '' };
+const contractorFilters = { q: '', type: '', debt: '' };
 const stockFilters = { q: '', category: '' };
 const reportFilters = { type: 'trips', carId: '', org: '', driver: '', category: '', vendor: '' };
 
@@ -2781,6 +2957,54 @@ function normalizeDriver(value, index = 0) {
   };
 }
 
+function normalizeContractorContact(value = {}) {
+  return {
+    id: value.id || uid(),
+    role: String(value.role || '').trim(),
+    name: String(value.name || '').trim(),
+    phone: String(value.phone || '').trim(),
+    email: String(value.email || '').trim()
+  };
+}
+
+function normalizeContractorPayment(value = {}) {
+  return {
+    id: value.id || uid(),
+    date: normalizeDate(value.date) || todayISO(),
+    amount: Math.max(0, num(value.amount)),
+    note: String(value.note || '').trim()
+  };
+}
+
+function normalizeContractor(item = {}, index = 0) {
+  const type = CONTRACTOR_TYPES[item.type] ? item.type : 'customer';
+  return {
+    id: item.id || uid(),
+    name: String(item.name || '').trim(),
+    type,
+    inn: String(item.inn || '').trim(),
+    kpp: String(item.kpp || '').trim(),
+    ogrn: String(item.ogrn || '').trim(),
+    contact: String(item.contact || '').trim(),
+    phone: String(item.phone || '').trim(),
+    email: String(item.email || '').trim(),
+    website: String(item.website || '').trim().replace(/^https?:\/\//i, ''),
+    city: String(item.city || '').trim(),
+    address: String(item.address || '').trim(),
+    bank: String(item.bank || '').trim(),
+    bankAccount: String(item.bankAccount || '').trim(),
+    contract: String(item.contract || '').trim(),
+    paymentTermDays: Math.max(0, num(item.paymentTermDays)),
+    contacts: (Array.isArray(item.contacts) ? item.contacts : [])
+      .map(normalizeContractorContact)
+      .filter(contact => contact.name || contact.phone || contact.email),
+    payments: (Array.isArray(item.payments) ? item.payments : [])
+      .map(normalizeContractorPayment)
+      .filter(payment => payment.amount > 0),
+    note: String(item.note || '').trim()
+  };
+}
+
 function normalizeState() {
   if (!Array.isArray(state.cars)) state.cars = [];
   if (!Array.isArray(state.trips)) state.trips = [];
@@ -2796,6 +3020,21 @@ function normalizeState() {
     .filter(o => typeof o === 'string')
     .map(o => o.trim())
     .filter(Boolean)));
+
+  const rawContractors = Array.isArray(state.contractors)
+    ? state.contractors
+    : (Array.isArray(state.counterparties) ? state.counterparties : []);
+  const seenContractors = new Set();
+  state.contractors = rawContractors
+    .map((contractor, index) => normalizeContractor(contractor, index))
+    .filter(contractor => {
+      if (!contractor.name) return false;
+      const key = normKey(contractor.name);
+      if (seenContractors.has(key)) return false;
+      seenContractors.add(key);
+      return true;
+    });
+  if (state.counterparties) delete state.counterparties;
 
   state.cars = state.cars.map(car => {
     let insurance = normalizeInsurance(car.insurance);
@@ -2909,6 +3148,8 @@ function normalizeState() {
   state.trips = state.trips.map(trip => {
     const car = state.cars.find(c => c.id === trip.carId) || state.cars.find(c => c.name === trip.carName);
     const driver = state.drivers.find(d => d.id === trip.driverId) || state.drivers.find(d => normKey(d.name) === normKey(trip.driver));
+    const contractor = state.contractors.find(c => c.id === trip.contractorId)
+      || state.contractors.find(c => normKey(c.name) === normKey(trip.contractorName || trip.contractor || ''));
     const vatMode = ['included', 'on_top'].includes(trip.vatMode) ? trip.vatMode : 'none';
     const vatRate = Math.max(0, num(trip.vatRate));
     const income = Math.max(0, num(trip.income));
@@ -2942,6 +3183,8 @@ function normalizeState() {
       carName: String(trip.carName || car?.name || '').trim(),
       driver: String(trip.driver || driver?.name || '').trim(),
       route: String(trip.route || '').trim(),
+      contractorId: contractor ? contractor.id : String(trip.contractorId || ''),
+      contractorName: String(contractor?.name || trip.contractorName || trip.contractor || '').trim(),
       org: String(trip.org || '').trim(),
       note: String(trip.note || '').trim()
     };
@@ -3185,6 +3428,49 @@ function buildDemoState() {
     { id: 'demo-car-4', name: 'Hyundai Solaris', type: 'car', plate: 'а000аа24', odometer: 68200, fuelLevel: 28, tank: 50, fuelNorm: 7, insurance: { type: 'ОСАГО', company: 'ВСК', policy: 'ХХХ 1112223334', from: dateIn(-6, 12), to: dateIn(6, 11), cost: 8900, paidAt: dateIn(-6, 12), photo: '' } }
   ];
   const organizations = ['ИП Петров', 'ООО Пример', 'ООО Вектор'];
+  const contractors = [
+    { id: 'demo-contractor-1', name: 'ООО «ТрансЛайн»', type: 'customer', inn: '2460123456', contact: 'Смирнов Андрей', phone: '+7 902 111-22-33', email: 'office@transline.ru', website: 'transline.ru', city: 'Красноярск', address: 'ул. Дубровинского, 12', note: 'Постоянные рейсы по краю' },
+    { id: 'demo-contractor-2', name: 'ООО «Северный путь»', type: 'customer', inn: '2460654321', contact: 'Орлова Мария', phone: '+7 902 222-33-44', email: 'logist@severput.ru', website: 'severput.ru', city: 'Красноярск', address: 'пр. Мира, 45', note: 'Межгород, оплата по счёту' },
+    { id: 'demo-contractor-3', name: 'ИП Смирнов', type: 'supplier', inn: '246300123456', contact: 'Смирнов Игорь', phone: '+7 902 333-44-55', email: 'smirnov@mail.ru', website: '', city: 'Красноярск', address: 'ул. Калинина, 8', note: 'Запчасти и расходники' }
+  ];
+  contractors[0].kpp = '246001001';
+  contractors[0].ogrn = '1022400000001';
+  contractors[0].bank = 'ПАО Сбербанк';
+  contractors[0].bankAccount = '40702810000000000001';
+  contractors[0].contract = '№ 12 от 01.02.2026';
+  contractors[0].paymentTermDays = 14;
+  contractors[0].contacts = [
+    { id: 'demo-contact-1', role: 'accountant', name: 'Ковалёва Ольга', phone: '+7 902 111-22-77', email: 'buh@transline.ru' },
+    { id: 'demo-contact-2', role: 'director', name: 'Смирнов Андрей', phone: '+7 902 111-22-33', email: 'office@transline.ru' }
+  ];
+  contractors[0].payments = [
+    { id: 'demo-payment-1', date: dateIn(-2, 10), amount: 200000, note: 'Платёжное поручение № 214' },
+    { id: 'demo-payment-2', date: dateIn(-1, 5), amount: 100000, note: 'Платёжное поручение № 305' }
+  ];
+  contractors[1].kpp = '246001001';
+  contractors[1].ogrn = '1022400000002';
+  contractors[1].bank = 'ПАО Сбербанк';
+  contractors[1].bankAccount = '40702810000000000002';
+  contractors[1].contract = '№ 7 от 15.01.2026';
+  contractors[1].paymentTermDays = 20;
+  contractors[1].contacts = [
+    { id: 'demo-contact-3', role: 'accountant', name: 'Орлова Мария', phone: '+7 902 222-33-44', email: 'logist@severput.ru' }
+  ];
+  contractors[1].payments = [
+    { id: 'demo-payment-3', date: dateIn(-1, 12), amount: 150000, note: 'Платёжное поручение № 88' }
+  ];
+  contractors[2].kpp = '246301001';
+  contractors[2].ogrn = '3222400000003';
+  contractors[2].bank = 'АО «Тинькофф Банк»';
+  contractors[2].bankAccount = '40802810000000000003';
+  contractors[2].contract = 'Поставка № 4';
+  contractors[2].paymentTermDays = 7;
+  contractors[2].contacts = [
+    { id: 'demo-contact-4', role: 'manager', name: 'Смирнов Игорь', phone: '+7 902 333-44-55', email: 'smirnov@mail.ru' }
+  ];
+  contractors[2].payments = [
+    { id: 'demo-payment-4', date: dateIn(-1, 18), amount: 200000, note: 'Оплата за запчасти' }
+  ];
   const driverProfiles = [
     {
       id: 'demo-driver-1', name: 'Иванов Пётр', phone: '+7 900 111-22-33', status: 'staff', payType: 'percent_income', rate: 30,
@@ -3223,6 +3509,7 @@ function buildDemoState() {
       const day = mo === 0 ? Math.max(1, today - (count - 1 - i) * 3) : 5 + i * 7;
       const car = cars[(i + Math.abs(mo)) % cars.length];
       const driver = driverProfiles[(i + Math.abs(mo)) % driverProfiles.length];
+      const contractor = contractors[(i + Math.abs(mo)) % contractors.length];
       const income = 18000 + ((i * 3700 + Math.abs(mo) * 2100) % 16000);
       const expense = Math.round(income * (0.22 + (i % 3) * 0.03));
       trips.push({
@@ -3233,6 +3520,8 @@ function buildDemoState() {
         driverId: driver.id,
         driver: driver.name,
         route: routes[(i + Math.abs(mo)) % routes.length],
+        contractorId: contractor.id,
+        contractorName: contractor.name,
         income,
         expense,
         liters: Math.round(expense / 68),
@@ -3281,7 +3570,7 @@ function buildDemoState() {
     ], materials: [], receipt: null, createdAt: '' }
   ];
   return {
-    cars, trips, organizations, fuelLog, parts, toRecords,
+    cars, trips, organizations, contractors, fuelLog, parts, toRecords,
     warehouse: [
       { id: 'demo-stock-1', name: 'Масло моторное 5W-30', category: 'oil', qty: 18, unit: 'л', minQty: 10, price: 850, location: 'Стеллаж 1', note: 'Для Volvo и KAMAZ', updatedAt: todayISO() },
       { id: 'demo-stock-2', name: 'Фильтр масляный', category: 'filter', qty: 4, unit: 'шт', minQty: 5, price: 1200, location: 'Стеллаж 2', note: '', updatedAt: todayISO() },
@@ -3714,8 +4003,9 @@ function getFilteredTrips() {
       if (tripFilters.month && monthKey(t.date) !== tripFilters.month) return false;
       if (tripFilters.carId && t.carId !== tripFilters.carId) return false;
       if (tripFilters.org && (t.org || '') !== tripFilters.org) return false;
+      if (tripFilters.contractorId && (t.contractorId || '') !== tripFilters.contractorId) return false;
       if (q) {
-        const hay = [t.driver, t.route, t.carName, t.org, t.note, fmtDate(t.date)].join(' ').toLowerCase();
+        const hay = [t.driver, t.route, t.carName, t.org, t.contractorName, t.note, fmtDate(t.date)].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -3779,15 +4069,22 @@ function renderAll() {
   renderNotifications();
   applyNotificationSettings();
   renderOrgs();
+  renderContractors();
   renderDriverDatalist();
+  renderTripRouteDatalist();
   renderDrivers();
   renderTrips();
   renderReports();
   renderTaxControls();
   const carsBadge = $('#navCarsBadge');
   const tripsBadge = $('#navTripsBadge');
+  const contractorsBadge = $('#navContractorsBadge');
   if (carsBadge) carsBadge.textContent = state.cars.length;
   if (tripsBadge) tripsBadge.textContent = state.trips.length;
+  if (contractorsBadge) {
+    contractorsBadge.textContent = state.contractors.length;
+    contractorsBadge.hidden = !state.contractors.length;
+  }
 }
 
 function statItem(label, value, unit = '') {
@@ -4600,6 +4897,19 @@ function renderTripFilters() {
     }
   }
 
+  const contractorSelect = $('#tripContractorFilter');
+  if (contractorSelect) {
+    const prev = tripFilters.contractorId || '';
+    contractorSelect.innerHTML = '<option value="">Все контрагенты</option>' + state.contractors
+      .map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    if (Array.from(contractorSelect.options).some(option => option.value === prev)) {
+      contractorSelect.value = prev;
+    } else {
+      contractorSelect.value = '';
+      tripFilters.contractorId = '';
+    }
+  }
+
   const search = $('#tripSearch');
   if (search && search.value !== tripFilters.q) search.value = tripFilters.q;
 }
@@ -4628,6 +4938,10 @@ function tripRow(t) {
       <span class="cell-label">Маршрут</span>
       <strong title="${esc(t.route || '—')}">${esc(t.route || '—')}</strong>
       ${t.note ? `<span class="sub">${esc(t.note)}</span>` : ''}
+    </div>
+    <div class="tc">
+      <span class="cell-label">Контрагент</span>
+      ${t.contractorName ? `<strong title="${esc(t.contractorName)}">${esc(t.contractorName)}</strong>` : '<span class="muted">—</span>'}
     </div>
     <div class="tc">
       <span class="cell-label">Организация</span>
@@ -4977,6 +5291,7 @@ function renderReports() {
   renderWeeklySalary();
   renderReportFilters();
   renderReportDetail();
+  renderContractorReport();
 }
 
 function renderWeeklySalary() {
@@ -7348,6 +7663,51 @@ function renderDrivers() {
 /* ============================================================
    14. РЕЙСЫ: ФОРМА И CRUD
    ============================================================ */
+function renderTripRouteDatalist() {
+  const list = $('#tripRouteList');
+  if (!list) return;
+  const routes = Array.from(new Set(state.trips.map(t => String(t.route || '').trim()).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b, 'ru'));
+  list.innerHTML = routes.map(route => `<option value="${esc(route)}"></option>`).join('');
+}
+
+function lastTripRate(contractorId, route) {
+  const editId = $('#tripEditId')?.value || '';
+  return state.trips
+    .filter(trip => trip.id !== editId && trip.contractorId === contractorId
+      && (!route || normKey(trip.route) === normKey(route)))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+}
+
+function updateTripRateHint({ autofill = false } = {}) {
+  const hint = $('#tripRateHint');
+  if (!hint) return;
+  const contractorId = $('#tripContractor')?.value || '';
+  const route = $('#tripRoute')?.value.trim() || '';
+  if (!contractorId) {
+    hint.textContent = 'Выберите контрагента — покажу последнюю ставку по его рейсам.';
+    return;
+  }
+  const latest = lastTripRate(contractorId, route);
+  if (!latest) {
+    hint.textContent = route
+      ? 'По этому маршруту у контрагента ещё не было рейсов.'
+      : 'У контрагента ещё нет рейсов — ставку нужно указать вручную.';
+    return;
+  }
+  const rate = Math.max(0, num(latest.calcAmount ?? latest.grossAmount ?? latest.income));
+  const priceText = `Последняя ставка: ${fmtMoney(rate)} · ${fmtDate(latest.date)}${route ? '' : ' · маршрут не выбран, показана последняя'} `;
+  const amount = $('#tripCalcAmount');
+  const canAutofill = autofill && !$('#tripEditId')?.value && amount && !amount.value && rate > 0;
+  if (canAutofill) {
+    amount.value = rate;
+    updateTripPreview();
+    hint.textContent = `Ставка подставлена: ${fmtMoney(rate)} из рейса ${fmtDate(latest.date)}. Можно изменить.`;
+    return;
+  }
+  hint.textContent = priceText;
+}
+
 function openTripModal(id = null) {
   const trip = id ? state.trips.find(t => t.id === id) : null;
   if (!trip && !state.cars.length) {
@@ -7373,6 +7733,16 @@ function openTripModal(id = null) {
     .map(org => `<option value="${esc(org)}">${esc(org)}</option>`).join('');
   orgSelect.value = trip?.org || '';
 
+  const contractorSelect = $('#tripContractor');
+  if (contractorSelect) {
+    contractorSelect.innerHTML = contractorOptionsHtml(trip?.contractorId || '', 'Не выбран', ['customer', 'both']);
+    contractorSelect.value = trip?.contractorId || '';
+    if (!contractorSelect.value && trip?.contractorName) {
+      const legacy = Array.from(contractorSelect.options).find(option => option.textContent === trip.contractorName);
+      if (legacy) contractorSelect.value = legacy.value;
+    }
+  }
+
   $('#tripDate').value = trip?.date || todayISO();
   $('#tripDriver').value = trip?.driver || '';
   $('#tripRoute').value = trip?.route || '';
@@ -7389,6 +7759,7 @@ function openTripModal(id = null) {
   $('#tripLiters').value = trip && num(trip.liters) > 0 ? num(trip.liters) : '';
   $('#tripNote').value = trip?.note || '';
   updateTripPreview();
+  updateTripRateHint();
   openModal('tripModal');
 }
 
@@ -7459,6 +7830,8 @@ function saveTrip() {
   const car = state.cars.find(c => c.id === carId);
   const driverName = $('#tripDriver').value.trim();
   const driver = findDriverByName(driverName);
+  const contractorId = $('#tripContractor')?.value || '';
+  const contractor = state.contractors.find(c => c.id === contractorId) || null;
   const calc = tripCalc(tripFormDraft());
   const payload = {
     date,
@@ -7467,6 +7840,8 @@ function saveTrip() {
     driverId: driver?.id || '',
     driver: driverName,
     route: $('#tripRoute').value.trim(),
+    contractorId: contractor ? contractor.id : '',
+    contractorName: contractor ? contractor.name : '',
     org: $('#tripOrg').value,
     income: calc.net,
     grossAmount: calc.gross,
@@ -7658,6 +8033,617 @@ async function deleteOrg(index) {
 }
 
 /* ============================================================
+   16b. КОНТРАГЕНТЫ
+   ============================================================ */
+function contractorTypeInfo(type) {
+  return CONTRACTOR_TYPES[type] || CONTRACTOR_TYPES.customer;
+}
+
+function contractorWebsiteHref(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, '')}`;
+}
+
+function contractorInitials(name) {
+  const words = String(name || '').replace(/[«»"]/g, '').trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] || 'К') + (words[1]?.[0] || words[0]?.[1] || '')).toUpperCase();
+}
+
+function contractorOptionsHtml(selectedId = '', emptyLabel = 'Не выбран', allowedTypes = null) {
+  const list = allowedTypes ? state.contractors.filter(c => allowedTypes.includes(c.type)) : state.contractors;
+  return `<option value="">${esc(emptyLabel)}</option>` + list
+    .map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+}
+
+function contractorTrips(contractor) {
+  return state.trips.filter(trip => trip.contractorId === contractor.id
+    || (!trip.contractorId && normKey(trip.contractorName) === normKey(contractor.name)));
+}
+
+function tripBilledAmount(trip) {
+  return Math.max(0, num(trip.grossAmount ?? trip.income));
+}
+
+function contractorBilled(contractor, trips = null) {
+  return (trips || contractorTrips(contractor)).reduce((sum, trip) => sum + tripBilledAmount(trip), 0);
+}
+
+function contractorPaid(contractor) {
+  return (contractor.payments || []).reduce((sum, payment) => sum + num(payment.amount), 0);
+}
+
+function contractorPaidInRange(contractor, from = '', to = '') {
+  return (contractor.payments || []).reduce((sum, payment) => {
+    if (from && payment.date < from) return sum;
+    if (to && payment.date > to) return sum;
+    return sum + num(payment.amount);
+  }, 0);
+}
+
+function contractorDebt(contractor, billed = null) {
+  return (billed === null ? contractorBilled(contractor) : billed) - contractorPaid(contractor);
+}
+
+function contractorPaymentTermLabel(contractor) {
+  return num(contractor.paymentTermDays) > 0 ? `отсрочка ${num(contractor.paymentTermDays)} дн.` : '';
+}
+
+function renderContractorKpis() {
+  const box = $('#contractorKpis');
+  if (!box) return;
+  const total = state.contractors.length;
+  const customers = state.contractors.filter(c => c.type === 'customer' || c.type === 'both').length;
+  const suppliers = state.contractors.filter(c => c.type === 'supplier' || c.type === 'both').length;
+  const debt = state.contractors.reduce((sum, c) => sum + Math.max(0, contractorDebt(c)), 0);
+  box.innerHTML = [
+    kpiCard({ i: 0, iconName: 'building', label: 'Всего контрагентов', value: total, sub: 'заказчики и поставщики' }),
+    kpiCard({ i: 1, iconName: 'user', label: 'Заказчики', value: customers, sub: 'кто платит за рейсы' }),
+    kpiCard({ i: 2, iconName: 'box', label: 'Поставщики', value: suppliers, sub: 'запчасти, сервис, ГСМ' }),
+    kpiCard({ i: 3, iconName: 'coins', label: 'Долг по счетам', value: fmtMoney(debt), sub: 'счёт минус оплаты' })
+  ].join('');
+}
+
+function renderContractorFilters() {
+  const search = $('#contractorSearch');
+  if (search && search.value !== contractorFilters.q) search.value = contractorFilters.q;
+  const type = $('#contractorTypeFilter');
+  if (type && valueOr(type) !== contractorFilters.type) type.value = contractorFilters.type;
+  const debt = $('#contractorDebtFilter');
+  if (debt && debt.value !== contractorFilters.debt) debt.value = contractorFilters.debt;
+}
+
+function valueOr(element) { return element ? element.value : ''; }
+
+function renderContractorList() {
+  const box = $('#contractorList');
+  if (!box) return;
+  const q = contractorFilters.q.trim().toLowerCase();
+  const type = contractorFilters.type;
+  const list = state.contractors.filter(c => {
+    if (type) {
+      if (type === 'both') { if (c.type !== 'both') return false; }
+      else if (c.type !== type && c.type !== 'both') return false;
+    }
+    const debt = contractorDebt(c);
+    if (contractorFilters.debt === 'debt' && debt <= 0) return false;
+    if (contractorFilters.debt === 'paid' && debt > 0) return false;
+    if (q) {
+      const hay = [c.name, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.city, c.address, c.contract, c.bank, c.bankAccount, c.note, contractorTypeInfo(c.type).label,
+        ...(c.contacts || []).flatMap(item => [item.role, item.name, item.phone, item.email])]
+        .join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+
+  const subtitle = $('#contractorSubtitle');
+  if (subtitle) {
+    subtitle.textContent = list.length === state.contractors.length
+      ? `${state.contractors.length} ${plural(state.contractors.length, ['контрагент', 'контрагента', 'контрагентов'])}`
+      : `${list.length} из ${state.contractors.length}`;
+  }
+
+  if (!list.length) {
+    box.innerHTML = emptyState(
+      'building',
+      state.contractors.length ? 'Ничего не найдено' : 'Контрагентов пока нет',
+      state.contractors.length ? 'Измените поиск или тип' : 'Добавьте заказчика или поставщика — он появится в форме рейса',
+      '<button class="btn btn-sm btn-primary" data-action="new-contractor">Добавить контрагента</button>'
+    );
+    return;
+  }
+
+  box.innerHTML = list.map(c => {
+    const trips = contractorTrips(c);
+    const billed = contractorBilled(c, trips);
+    const paid = contractorPaid(c);
+    const debt = billed - paid;
+    const typeInfo = contractorTypeInfo(c.type);
+    const contacts = [
+      c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" data-contact-link>${esc(c.phone)}</a>` : '',
+      c.email ? `<a href="mailto:${esc(c.email)}" data-contact-link>${esc(c.email)}</a>` : '',
+      c.website ? `<a href="${esc(contractorWebsiteHref(c.website))}" target="_blank" rel="noopener" data-contact-link>${esc(c.website)}</a>` : ''
+    ].filter(Boolean).join('');
+    const extraContacts = (c.contacts || []).map(item => [contractorContactRoleLabel(item.role), item.name, item.phone].filter(Boolean).join(' · ')).filter(Boolean);
+    const sub = [typeInfo.label, c.contact, c.city, c.inn ? `ИНН ${c.inn}` : '', contractorPaymentTermLabel(c)].filter(Boolean).join(' · ');
+    const debtClass = debt > 0 ? 'out' : 'in';
+    const debtText = debt > 0 ? `долг ${fmtMoney(debt)}` : debt < 0 ? `переплата ${fmtMoney(-debt)}` : 'оплачено';
+    return `<div class="contractor-row" data-edit-contractor="${esc(c.id)}">
+      <div class="contractor-avatar">${esc(contractorInitials(c.name))}</div>
+      <div class="contractor-main">
+        <div class="contractor-title"><strong title="${esc(c.name)}">${esc(c.name)}</strong><span class="badge">${esc(typeInfo.label)}</span></div>
+        ${sub ? `<div class="contractor-sub" title="${esc(sub)}">${esc(sub)}</div>` : ''}
+        ${c.address ? `<div class="contractor-sub" title="${esc(c.address)}">${esc(c.address)}</div>` : ''}
+        ${extraContacts.length ? `<div class="contractor-sub" title="${esc(extraContacts.join('; '))}">Ещё: ${esc(extraContacts.slice(0, 2).join('; '))}</div>` : ''}
+        ${contacts ? `<div class="contractor-contacts">${contacts}</div>` : ''}
+      </div>
+      <div class="contractor-stats"><span>${trips.length} ${plural(trips.length, ['рейс', 'рейса', 'рейсов'])} · счёт</span><b>${fmtMoney(billed)}</b><small class="${debtClass}">${debtText}</small></div>
+      <div class="contractor-actions">
+        <button class="icon-btn sm" data-pay-contractor="${esc(c.id)}" title="Добавить оплату" aria-label="Добавить оплату">${icon('coins')}</button>
+        <button class="icon-btn sm" data-edit-contractor="${esc(c.id)}" title="Изменить" aria-label="Изменить контрагента">${icon('edit')}</button>
+        <button class="icon-btn sm danger" data-del-contractor="${esc(c.id)}" title="Удалить" aria-label="Удалить контрагента">${icon('trash')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderContractorSelects() {
+  const filter = $('#tripContractorFilter');
+  if (filter) {
+    const prev = tripFilters.contractorId || '';
+    filter.innerHTML = contractorOptionsHtml('', 'Все контрагенты');
+    if (Array.from(filter.options).some(option => option.value === prev)) {
+      filter.value = prev;
+    } else {
+      filter.value = '';
+      tripFilters.contractorId = '';
+    }
+  }
+  const info = $('#contractorSettingsInfo');
+  if (info) {
+    info.innerHTML = `<b>${state.contractors.length}</b> ${plural(state.contractors.length, ['контрагент', 'контрагента', 'контрагентов'])} в справочнике. Контакты и реквизиты доступны в рейсах.`;
+  }
+}
+
+function renderContractors() {
+  renderContractorKpis();
+  renderContractorFilters();
+  renderContractorList();
+  renderContractorSelects();
+}
+
+function renderContractorContactsDraft() {
+  const box = $('#contractorContacts');
+  if (!box) return;
+  if (!contractorContactsDraft.length) {
+    box.innerHTML = '<div class="info-item"><svg class="icon"><use href="#i-info"/></svg><span>Основной контакт заполняется выше. Здесь можно добавить диспетчера, бухгалтера или руководителя.</span></div>';
+    return;
+  }
+  const roles = [
+    ['dispatcher', 'Диспетчер'], ['accountant', 'Бухгалтер'], ['director', 'Руководитель'],
+    ['manager', 'Менеджер'], ['driver', 'Водитель'], ['other', 'Другой']
+  ];
+  box.innerHTML = contractorContactsDraft.map((contact, index) => `<div class="contact-row" data-contact-index="${index}">
+    <select class="input" data-contact-field="role" aria-label="Роль">
+      ${roles.map(([value, label]) => `<option value="${value}"${contact.role === value ? ' selected' : ''}>${label}</option>`).join('')}
+    </select>
+    <input class="input" data-contact-field="name" value="${esc(contact.name || '')}" placeholder="ФИО" autocomplete="off">
+    <input class="input" data-contact-field="phone" value="${esc(contact.phone || '')}" placeholder="Телефон" type="tel">
+    <input class="input" data-contact-field="email" value="${esc(contact.email || '')}" placeholder="Email" type="email">
+    <button type="button" class="icon-btn sm danger" data-remove-contact="${index}" title="Удалить контакт" aria-label="Удалить контакт">${icon('trash')}</button>
+  </div>`).join('');
+}
+
+function collectContractorContacts() {
+  return contractorContactsDraft
+    .map(contact => normalizeContractorContact(contact))
+    .filter(contact => contact.name || contact.phone || contact.email);
+}
+
+function openContractorModal(id = null, options = {}) {
+  const contractor = id ? state.contractors.find(c => c.id === id) : null;
+  contractorQuickAdd = Boolean(options.quick);
+  $('#contractorEditId').value = contractor?.id || '';
+  $('#contractorModalTitle').textContent = contractor ? 'Изменить контрагента' : 'Новый контрагент';
+  $('#contractorName').value = contractor?.name || '';
+  $('#contractorType').value = contractor?.type || 'customer';
+  $('#contractorInn').value = contractor?.inn || '';
+  $('#contractorKpp').value = contractor?.kpp || '';
+  $('#contractorOgrn').value = contractor?.ogrn || '';
+  $('#contractorContact').value = contractor?.contact || '';
+  $('#contractorPhone').value = contractor?.phone || '';
+  $('#contractorEmail').value = contractor?.email || '';
+  $('#contractorWebsite').value = contractor?.website || '';
+  $('#contractorCity').value = contractor?.city || '';
+  $('#contractorAddress').value = contractor?.address || '';
+  $('#contractorBank').value = contractor?.bank || '';
+  $('#contractorBankAccount').value = contractor?.bankAccount || '';
+  $('#contractorContract').value = contractor?.contract || '';
+  $('#contractorPaymentTermDays').value = contractor?.paymentTermDays || '';
+  $('#contractorNote').value = contractor?.note || '';
+  contractorContactsDraft = (contractor?.contacts || []).map(contact => ({ ...contact }));
+  renderContractorContactsDraft();
+  openModal('contractorModal');
+}
+
+function saveContractor() {
+  if (!ensureLoaded()) return;
+  const name = $('#contractorName').value.trim();
+  if (!name) {
+    showToast('Введите название контрагента', 'error');
+    $('#contractorName').focus();
+    return;
+  }
+  const id = $('#contractorEditId').value;
+  const existing = id ? state.contractors.find(c => c.id === id) : null;
+  const inn = $('#contractorInn').value.trim();
+  const duplicate = state.contractors.find(c => c.id !== id
+    && (normKey(c.name) === normKey(name) || (inn && c.inn && c.inn === inn)));
+  if (duplicate) {
+    showToast('Такой контрагент уже есть — проверьте название или ИНН', 'error');
+    return;
+  }
+  const oldName = existing?.name || '';
+  const payload = {
+    name,
+    type: CONTRACTOR_TYPES[$('#contractorType').value] ? $('#contractorType').value : 'customer',
+    inn,
+    kpp: $('#contractorKpp').value.trim(),
+    ogrn: $('#contractorOgrn').value.trim(),
+    contact: $('#contractorContact').value.trim(),
+    phone: $('#contractorPhone').value.trim(),
+    email: $('#contractorEmail').value.trim(),
+    website: $('#contractorWebsite').value.trim().replace(/^https?:\/\//i, ''),
+    city: $('#contractorCity').value.trim(),
+    address: $('#contractorAddress').value.trim(),
+    bank: $('#contractorBank').value.trim(),
+    bankAccount: $('#contractorBankAccount').value.trim(),
+    contract: $('#contractorContract').value.trim(),
+    paymentTermDays: Math.max(0, num($('#contractorPaymentTermDays').value)),
+    contacts: collectContractorContacts(),
+    note: $('#contractorNote').value.trim()
+  };
+  let savedId;
+  if (existing) {
+    Object.assign(existing, payload);
+    savedId = existing.id;
+    state.trips.forEach(trip => {
+      if (trip.contractorId === existing.id || (!trip.contractorId && normKey(trip.contractorName) === normKey(oldName))) {
+        trip.contractorId = existing.id;
+        trip.contractorName = name;
+      }
+    });
+    showToast('Контрагент обновлён');
+  } else {
+    savedId = uid();
+    state.contractors.push({ id: savedId, ...payload, payments: [] });
+    showToast('Контрагент добавлен');
+  }
+  const quick = contractorQuickAdd;
+  contractorQuickAdd = false;
+  saveNow();
+  closeModal('contractorModal');
+  renderAll();
+  if (quick) {
+    const select = $('#tripContractor');
+    if (select) {
+      select.innerHTML = contractorOptionsHtml(savedId, 'Не выбран', ['customer', 'both']);
+      select.value = savedId;
+    }
+  }
+}
+
+function openPaymentModal(contractorId) {
+  const contractor = state.contractors.find(c => c.id === contractorId);
+  if (!contractor) return;
+  $('#paymentContractorId').value = contractor.id;
+  $('#paymentModalTitle').textContent = `Оплата: ${contractor.name}`;
+  $('#paymentDate').value = todayISO();
+  $('#paymentAmount').value = '';
+  $('#paymentNote').value = '';
+  renderPaymentHistory();
+  openModal('paymentModal');
+}
+
+function renderPaymentHistory() {
+  const contractorId = $('#paymentContractorId')?.value || '';
+  const contractor = state.contractors.find(c => c.id === contractorId);
+  const box = $('#paymentHistory');
+  if (!contractor || !box) return;
+  const billed = contractorBilled(contractor);
+  const paid = contractorPaid(contractor);
+  const debt = billed - paid;
+  const subtitle = $('#paymentSubtitle');
+  if (subtitle) {
+    subtitle.textContent = `Счёт ${fmtMoney(billed)} · оплачено ${fmtMoney(paid)} · долг ${fmtMoney(Math.max(0, debt))}`;
+  }
+  const payments = [...(contractor.payments || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!payments.length) {
+    box.innerHTML = '<div class="info-item"><svg class="icon"><use href="#i-info"/></svg><span>Оплат пока нет. Добавьте первую оплату по счёту.</span></div>';
+    return;
+  }
+  box.innerHTML = payments.map(payment => `<div class="payment-row">
+    <div class="payment-main"><strong>${fmtDate(payment.date)}</strong><span>${esc(payment.note || 'Без комментария')}</span></div>
+    <span class="payment-amount in">+${fmtMoney(payment.amount)}</span>
+    <button class="icon-btn sm danger" data-del-payment="${esc(payment.id)}" data-contractor-payment="${esc(contractor.id)}" title="Удалить оплату" aria-label="Удалить оплату">${icon('trash')}</button>
+  </div>`).join('');
+}
+
+function savePayment() {
+  if (!ensureLoaded()) return;
+  const contractorId = $('#paymentContractorId').value;
+  const contractor = state.contractors.find(c => c.id === contractorId);
+  if (!contractor) return;
+  const amount = Math.max(0, num($('#paymentAmount').value));
+  if (amount <= 0) {
+    showToast('Укажите сумму оплаты', 'error');
+    $('#paymentAmount').focus();
+    return;
+  }
+  contractor.payments = Array.isArray(contractor.payments) ? contractor.payments : [];
+  contractor.payments.push({
+    id: uid(),
+    date: $('#paymentDate').value || todayISO(),
+    amount,
+    note: $('#paymentNote').value.trim()
+  });
+  saveNow();
+  closeModal('paymentModal');
+  renderAll();
+  showToast(`Оплата ${fmtMoney(amount)} добавлена`);
+}
+
+async function deletePayment(contractorId, paymentId) {
+  if (!ensureLoaded()) return;
+  const contractor = state.contractors.find(c => c.id === contractorId);
+  const payment = contractor?.payments?.find(item => item.id === paymentId);
+  if (!contractor || !payment) return;
+  const ok = await askConfirm({
+    title: 'Удалить оплату?',
+    text: `${fmtDate(payment.date)} · ${fmtMoney(payment.amount)}${payment.note ? ` · ${payment.note}` : ''}`,
+    ok: 'Удалить оплату'
+  });
+  if (!ok) return;
+  contractor.payments = contractor.payments.filter(item => item.id !== paymentId);
+  saveNow();
+  renderAll();
+  if ($('#paymentModal')?.classList.contains('open')) renderPaymentHistory();
+  showToast('Оплата удалена');
+}
+
+async function deleteContractor(id) {
+  if (!ensureLoaded()) return;
+  const contractor = state.contractors.find(c => c.id === id);
+  if (!contractor) return;
+  const count = state.trips.filter(t => t.contractorId === id).length;
+  const ok = await askConfirm({
+    title: 'Удалить контрагента?',
+    text: `«${contractor.name}» исчезнет из справочника.${count ? ` В ${count} рейсах имя останется в истории.` : ''}`,
+    ok: 'Удалить контрагента'
+  });
+  if (!ok) return;
+  state.contractors = state.contractors.filter(c => c.id !== id);
+  saveNow();
+  renderAll();
+  showToast('Контрагент удалён');
+}
+
+function parseDelimited(text) {
+  const source = String(text || '').replace(/^\uFEFF/, '');
+  const firstLine = source.split(/\r?\n/)[0] || '';
+  const delimiter = firstLine.includes(';') ? ';' : (firstLine.includes('\t') ? '\t' : ',');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"' && source[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === delimiter) {
+      row.push(cell); cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && source[i + 1] === '\n') i++;
+      row.push(cell); cell = '';
+      if (row.some(value => String(value).trim())) rows.push(row);
+      row = [];
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell);
+  if (row.some(value => String(value).trim())) rows.push(row);
+  return rows;
+}
+
+const CONTRACTOR_CSV_FIELDS = {
+  name: ['название', 'наименование', 'контрагент', 'клиент', 'name'],
+  type: ['тип', 'type'],
+  inn: ['инн', 'inn'],
+  kpp: ['кпп', 'kpp'],
+  ogrn: ['огрн', 'огрнип', 'ogrn'],
+  contact: ['контактноелицо', 'контакт', 'фио', 'contact'],
+  phone: ['телефон', 'тел', 'phone'],
+  email: ['email', 'почта', 'электроннаяпочта'],
+  website: ['сайт', 'website', 'site'],
+  city: ['город', 'city'],
+  address: ['адрес', 'address'],
+  bank: ['банк', 'bank'],
+  bankAccount: ['расчетныйсчет', 'рс', 'bankaccount', 'счет'],
+  contract: ['договор', 'contract'],
+  paymentTermDays: ['отсрочка', 'отсрочкадней', 'paymenttermdays'],
+  note: ['комментарий', 'примечание', 'note']
+};
+
+function contractorCsvHeaderMap(header) {
+  const normalized = header.map(value => String(value || '').toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''));
+  const result = {};
+  Object.entries(CONTRACTOR_CSV_FIELDS).forEach(([field, aliases]) => {
+    const index = normalized.findIndex(value => aliases.includes(value));
+    if (index >= 0) result[field] = index;
+  });
+  return result;
+}
+
+function contractorTypeFromText(value) {
+  const text = String(value || '').toLowerCase();
+  if (text.includes('постав') && (text.includes('заказ') || text.includes('оба'))) return 'both';
+  if (text.includes('постав')) return 'supplier';
+  return 'customer';
+}
+
+function contractorImportPayload(row, map) {
+  const value = field => map[field] === undefined ? '' : String(row[map[field]] || '').trim();
+  return {
+    name: value('name'),
+    type: contractorTypeFromText(value('type')),
+    inn: value('inn'),
+    kpp: value('kpp'),
+    ogrn: value('ogrn'),
+    contact: value('contact'),
+    phone: value('phone'),
+    email: value('email'),
+    website: value('website').replace(/^https?:\/\//i, ''),
+    city: value('city'),
+    address: value('address'),
+    bank: value('bank'),
+    bankAccount: value('bankAccount'),
+    contract: value('contract'),
+    paymentTermDays: Math.max(0, num(value('paymentTermDays'))),
+    note: value('note')
+  };
+}
+
+async function importContractorCSV(file) {
+  try {
+    const text = await file.text();
+    const rows = parseDelimited(text);
+    if (rows.length < 2) throw new Error('в файле нет строк с данными');
+    const map = contractorCsvHeaderMap(rows[0]);
+    if (map.name === undefined) throw new Error('не найдена колонка «Название»');
+    let added = 0;
+    let merged = 0;
+    let skipped = 0;
+    for (const row of rows.slice(1)) {
+      const payload = contractorImportPayload(row, map);
+      if (!payload.name) { skipped++; continue; }
+      const existing = state.contractors.find(c => (payload.inn && c.inn && c.inn === payload.inn)
+        || normKey(c.name) === normKey(payload.name));
+      if (existing) {
+        let changed = false;
+        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'city', 'address', 'bank', 'bankAccount', 'contract', 'note'].forEach(field => {
+          if (!existing[field] && payload[field]) { existing[field] = payload[field]; changed = true; }
+        });
+        if (!existing.paymentTermDays && payload.paymentTermDays) { existing.paymentTermDays = payload.paymentTermDays; changed = true; }
+        if (changed) merged++; else skipped++;
+      } else {
+        state.contractors.push(normalizeContractor({ id: uid(), ...payload, contacts: [], payments: [] }));
+        added++;
+      }
+    }
+    await saveState();
+    renderAll();
+    showToast(`Импорт: добавлено ${added}, дополнено ${merged}, пропущено ${skipped}`, added ? 'success' : 'info');
+  } catch (error) {
+    console.error(error);
+    showToast(`Ошибка импорта: ${error.message}`, 'error');
+  }
+}
+
+function contractorReportRows() {
+  const { from, to } = getReportRange();
+  const groups = new Map();
+  reportTrips(from, to).forEach(trip => {
+    const contractor = state.contractors.find(c => c.id === trip.contractorId)
+      || state.contractors.find(c => normKey(c.name) === normKey(trip.contractorName));
+    const key = contractor?.id || normKey(trip.contractorName) || 'none';
+    if (!groups.has(key)) {
+      groups.set(key, {
+        contractor,
+        name: contractor?.name || trip.contractorName || 'Без контрагента',
+        trips: []
+      });
+    }
+    groups.get(key).trips.push(trip);
+  });
+  return {
+    from,
+    to,
+    rows: Array.from(groups.values()).map(group => {
+      const billed = group.trips.reduce((sum, trip) => sum + tripBilledAmount(trip), 0);
+      const margin = group.trips.reduce((sum, trip) => sum + tripCalc(trip).companyProfit, 0);
+      const paid = group.contractor ? contractorPaidInRange(group.contractor, from, to) : 0;
+      const debt = group.contractor ? contractorDebt(group.contractor) : billed;
+      return {
+        name: group.name,
+        count: group.trips.length,
+        billed,
+        paid,
+        debt,
+        margin
+      };
+    }).sort((a, b) => b.billed - a.billed)
+  };
+}
+
+function renderContractorReport() {
+  const box = $('#reportContractors');
+  if (!box) return;
+  const { rows } = contractorReportRows();
+  if (!rows.length) {
+    box.innerHTML = emptyState('building', 'Нет рейсов с контрагентами', 'Выберите период или укажите контрагента в рейсах', '<button class="btn btn-sm" data-tab="trips">Перейти к рейсам</button>');
+    return;
+  }
+  const totals = rows.reduce((acc, row) => {
+    acc.count += row.count; acc.billed += row.billed; acc.paid += row.paid; acc.debt += row.debt; acc.margin += row.margin;
+    return acc;
+  }, { count: 0, billed: 0, paid: 0, debt: 0, margin: 0 });
+  box.innerHTML = `<div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Контрагент</th><th class="num">Рейсов</th><th class="num">Счёт за период</th><th class="num">Оплачено за период</th><th class="num">Долг всего</th><th class="num">Маржа</th></tr></thead>
+      <tbody>${rows.map(row => `<tr>
+        <td><b>${esc(row.name)}</b></td>
+        <td class="num">${row.count}</td>
+        <td class="num">${fmtMoney(row.billed)}</td>
+        <td class="num in">${fmtMoney(row.paid)}</td>
+        <td class="num ${row.debt > 0 ? 'out' : 'in'}">${fmtMoney(row.debt)}</td>
+        <td class="num ${row.margin >= 0 ? 'in' : 'out'}">${fmtMoney(row.margin)}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr><td>Итого</td><td class="num">${totals.count}</td><td class="num">${fmtMoney(totals.billed)}</td><td class="num">${fmtMoney(totals.paid)}</td><td class="num">${fmtMoney(totals.debt)}</td><td class="num">${fmtMoney(totals.margin)}</td></tr></tfoot>
+    </table>
+  </div>`;
+}
+
+function exportContractorReportCSV() {
+  const { from, to, rows } = contractorReportRows();
+  if (!rows.length) {
+    showToast('Нет данных для отчёта', 'error');
+    return;
+  }
+  const output = [['Контрагент', 'Рейсов', 'Счёт за период, ₽', 'Оплачено за период, ₽', 'Долг всего, ₽', 'Маржа, ₽']];
+  rows.forEach(row => output.push([row.name, row.count, csvNum(row.billed), csvNum(row.paid), csvNum(row.debt), csvNum(row.margin)]));
+  downloadFile(`otchet-kontragenty-${from || 'all'}-${to || todayISO()}.csv`, toCSV(output), 'text/csv;charset=utf-8;');
+  showToast('Отчёт по контрагентам скачан');
+}
+
+function exportContractorsCSV() {
+  const list = [...state.contractors].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  if (!list.length) {
+    showToast('Нет контрагентов для экспорта', 'error');
+    return;
+  }
+  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Город', 'Адрес', 'Банк', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
+  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.city, c.address, c.bank, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
+  downloadFile(`kontragenty-${todayISO()}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
+  showToast(`Экспортировано: ${list.length} ${plural(list.length, ['контрагент', 'контрагента', 'контрагентов'])}`);
+}
+
+/* ============================================================
    17. НАВИГАЦИЯ, ПЕРИОДЫ, ФИЛЬТРЫ
    ============================================================ */
 function setTab(name, { push = true, scroll = true } = {}) {
@@ -7758,7 +8744,7 @@ function exportTripsCSV(all = false) {
     showToast('Нет рейсов для экспорта', 'error');
     return;
   }
-  const rows = [['Дата', 'Машина', 'Водитель', 'Маршрут', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Бензин, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Топливо, л', 'Комментарий']];
+  const rows = [['Дата', 'Машина', 'Водитель', 'Маршрут', 'Контрагент', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Бензин, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Топливо, л', 'Комментарий']];
   list.forEach(t => {
     const calc = tripCalc(t);
     rows.push([
@@ -7766,6 +8752,7 @@ function exportTripsCSV(all = false) {
       t.carName || state.cars.find(c => c.id === t.carId)?.name || '',
       t.driver,
       t.route,
+      t.contractorName || '',
       t.org,
       csvNum(calc.calcAmount),
       csvNum(calc.gross),
@@ -7793,7 +8780,7 @@ function export1C() {
     showToast('Нет рейсов для экспорта', 'error');
     return;
   }
-  const rows = [['Номер', 'Дата', 'Машина', 'Госномер', 'Водитель', 'Маршрут', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Бензин, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Комментарий']];
+  const rows = [['Номер', 'Дата', 'Машина', 'Госномер', 'Водитель', 'Маршрут', 'Контрагент', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Бензин, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Комментарий']];
   list.forEach((t, index) => {
     const car = (state.cars || []).find(c => c.id === t.carId);
     const calc = tripCalc(t);
@@ -7804,6 +8791,7 @@ function export1C() {
       car ? carPlate(car) : '',
       t.driver || '',
       t.route || '',
+      t.contractorName || '',
       t.org || '',
       csvNum(calc.calcAmount),
       csvNum(calc.gross),
@@ -8020,6 +9008,7 @@ async function handleImport(file) {
       cars: payload.cars,
       trips: Array.isArray(payload.trips) ? payload.trips : [],
       organizations: Array.isArray(payload.organizations) ? payload.organizations : state.organizations,
+      contractors: Array.isArray(payload.contractors) ? payload.contractors : state.contractors,
       fuelLog: Array.isArray(payload.fuelLog) ? payload.fuelLog : (state.fuelLog || []),
       drivers: Array.isArray(payload.drivers) ? payload.drivers : (state.drivers || []),
       log: Array.isArray(payload.log) ? payload.log : (state.log || []),
@@ -8033,6 +9022,7 @@ async function handleImport(file) {
     tripFilters.month = '';
     tripFilters.carId = '';
     tripFilters.org = '';
+    tripFilters.contractorId = '';
     await saveState();
     setSync(DEMO ? 'demo' : 'saved');
     renderAll();
@@ -8068,6 +9058,7 @@ function bindEvents() {
       else if (action === 'new-car') openCarModal();
       else if (action === 'new-fuel') openFuelModal();
       else if (action === 'new-org') openOrgModal();
+      else if (action === 'new-contractor') openContractorModal(null, { quick: Boolean(actionButton.dataset.quickContractor) });
       else if (action === 'new-part') openPartModal();
       else if (action === 'new-to') openToModal();
       else if (action === 'new-driver') openDriverModal();
@@ -8087,6 +9078,8 @@ function bindEvents() {
       else if (kind === 'parts') exportPartsCSV();
       else if (kind === 'stock') exportStockCSV();
       else if (kind === 'drivers') exportDriversCSV();
+      else if (kind === 'contractors') exportContractorsCSV();
+      else if (kind === 'contractor-report') exportContractorReportCSV();
       else if (kind === 'to') exportTOCSV();
       else if (kind === 'weekly-salary') exportWeeklySalaryCSV();
       else if (kind === 'report-detail') exportReportDetailCSV();
@@ -8095,6 +9088,24 @@ function bindEvents() {
 
     if (event.target.closest('[data-import]')) {
       $('#importFile').click();
+      return;
+    }
+
+    if (event.target.closest('[data-import-contractors]')) {
+      $('#contractorImportFile').click();
+      return;
+    }
+
+    const addContact = event.target.closest('[data-add-contact]');
+    if (addContact) {
+      contractorContactsDraft.push({ id: uid(), role: 'dispatcher', name: '', phone: '', email: '' });
+      renderContractorContactsDraft();
+      return;
+    }
+    const removeContact = event.target.closest('[data-remove-contact]');
+    if (removeContact) {
+      contractorContactsDraft.splice(Number(removeContact.dataset.removeContact), 1);
+      renderContractorContactsDraft();
       return;
     }
 
@@ -8148,6 +9159,10 @@ function bindEvents() {
     if (delCar) { await deleteCar(delCar.dataset.delCar); return; }
     const delOrg = event.target.closest('[data-del-org]');
     if (delOrg) { await deleteOrg(Number(delOrg.dataset.delOrg)); return; }
+    const delContractor = event.target.closest('[data-del-contractor]');
+    if (delContractor) { await deleteContractor(delContractor.dataset.delContractor); return; }
+    const delPayment = event.target.closest('[data-del-payment]');
+    if (delPayment) { await deletePayment(delPayment.dataset.contractorPayment, delPayment.dataset.delPayment); return; }
     const delPart = event.target.closest('[data-del-part]');
     if (delPart) { await deletePart(delPart.dataset.delPart); return; }
     const removeToRow = event.target.closest('[data-remove-to-row]');
@@ -8211,6 +9226,14 @@ function bindEvents() {
     if (editTrip) { openTripModal(editTrip.dataset.editTrip); return; }
     const editOrg = event.target.closest('[data-edit-org]');
     if (editOrg) { openOrgModal(Number(editOrg.dataset.editOrg)); return; }
+    const payContractor = event.target.closest('[data-pay-contractor]');
+    if (payContractor) { openPaymentModal(payContractor.dataset.payContractor); return; }
+    const editContractor = event.target.closest('[data-edit-contractor]');
+    if (editContractor) {
+      if (event.target.closest('a[href]')) return;
+      openContractorModal(editContractor.dataset.editContractor);
+      return;
+    }
   });
 
   $$('.modal-backdrop').forEach(backdrop => {
@@ -8426,6 +9449,8 @@ function bindEvents() {
   $('#tripSave')?.addEventListener('click', saveTrip);
   $('#fuelSave')?.addEventListener('click', saveFuel);
   $('#orgSave')?.addEventListener('click', saveOrg);
+  $('#contractorSave')?.addEventListener('click', saveContractor);
+  $('#paymentSave')?.addEventListener('click', savePayment);
   $('#confirmOk')?.addEventListener('click', () => resolveConfirm(true));
   $('#confirmCancel')?.addEventListener('click', () => resolveConfirm(false));
   $('#exportBtn')?.addEventListener('click', exportJSON);
@@ -8522,11 +9547,48 @@ function bindEvents() {
     tripFilters.org = event.target.value;
     renderTripRows();
   });
+  $('#tripContractorFilter')?.addEventListener('change', event => {
+    tripFilters.contractorId = event.target.value;
+    renderTripRows();
+  });
+  $('#contractorSearch')?.addEventListener('input', event => {
+    contractorFilters.q = event.target.value;
+    renderContractorList();
+  });
+  $('#contractorTypeFilter')?.addEventListener('change', event => {
+    contractorFilters.type = event.target.value;
+    renderContractorList();
+  });
+  $('#contractorDebtFilter')?.addEventListener('change', event => {
+    contractorFilters.debt = event.target.value;
+    renderContractorList();
+  });
+  $('#contractorContacts')?.addEventListener('input', event => {
+    const control = event.target.closest('[data-contact-field]');
+    const row = event.target.closest('[data-contact-index]');
+    if (!control || !row) return;
+    const index = Number(row.dataset.contactIndex);
+    if (!contractorContactsDraft[index]) return;
+    contractorContactsDraft[index][control.dataset.contactField] = control.value;
+  });
+  $('#contractorImportFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) await importContractorCSV(file);
+  });
+  $('#tripContractor')?.addEventListener('change', () => {
+    updateTripRateHint({ autofill: !$('#tripEditId')?.value });
+  });
+  $('#tripRoute')?.addEventListener('change', () => {
+    updateTripRateHint({ autofill: !$('#tripEditId')?.value && !$('#tripCalcAmount')?.value });
+  });
+  $('#tripRoute')?.addEventListener('input', () => updateTripRateHint());
   $('#tripReset')?.addEventListener('click', () => {
     tripFilters.q = '';
     tripFilters.month = '';
     tripFilters.carId = '';
     tripFilters.org = '';
+    tripFilters.contractorId = '';
     $('#tripSearch').value = '';
     renderTrips();
   });
