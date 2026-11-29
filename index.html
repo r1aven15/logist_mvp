@@ -1383,9 +1383,11 @@ body.auth-locked{overflow:hidden}
           </div>
           <div class="page-actions">
             <button class="btn" data-import-contractors><svg class="icon icon-sm"><use href="#i-upload"/></svg> Импорт CSV</button>
+            <button class="btn" data-import-bank><svg class="icon icon-sm"><use href="#i-wallet"/></svg> Выписка</button>
             <button class="btn" data-export="contractors"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV</button>
             <button class="btn btn-primary" data-action="new-contractor"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Контрагент</button>
             <input type="file" id="contractorImportFile" accept=".csv,text/csv" hidden>
+            <input type="file" id="contractorBankImportFile" accept=".csv,text/csv" hidden>
           </div>
         </div>
         <div class="kpi-grid" id="contractorKpis"></div>
@@ -1698,6 +1700,23 @@ body.auth-locked{overflow:hidden}
             <div class="card-head"><div><h2>Организации</h2><p>ИП и ООО для разбивки доходов</p></div><button class="btn btn-sm btn-primary" data-action="new-org"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Добавить</button></div>
             <div id="orgList" class="org-list"></div>
             <div class="info-item" style="margin-top:6px"><svg class="icon"><use href="#i-info"/></svg><span>При переименовании организации история рейсов обновится автоматически.</span></div>
+          </section>
+
+          <section class="card" id="companyCard">
+            <div class="card-head"><div><h2>Реквизиты нашей компании</h2><p>Для счетов, актов и сверки</p></div><svg class="icon"><use href="#i-building"/></svg></div>
+            <div class="grid-2">
+              <div class="field" style="grid-column:1/-1"><label for="companyName">Название</label><input class="input" id="companyName" placeholder="ИП Петров / ООО Пример" autocomplete="off"></div>
+              <div class="field"><label for="companyInn">ИНН</label><input class="input" id="companyInn" placeholder="2460000000" inputmode="numeric" autocomplete="off"></div>
+              <div class="field"><label for="companyKpp">КПП</label><input class="input" id="companyKpp" placeholder="246001001" inputmode="numeric" autocomplete="off"></div>
+              <div class="field" style="grid-column:1/-1"><label for="companyAddress">Юридический адрес</label><input class="input" id="companyAddress" placeholder="Красноярск, ул. Ленина, 1" autocomplete="off"></div>
+              <div class="field"><label for="companyBank">Банк</label><input class="input" id="companyBank" placeholder="ПАО Сбербанк" autocomplete="off"></div>
+              <div class="field"><label for="companyBik">БИК</label><input class="input" id="companyBik" placeholder="040407777" inputmode="numeric" maxlength="9" autocomplete="off"></div>
+              <div class="field"><label for="companyAccount">Расчётный счёт</label><input class="input" id="companyAccount" placeholder="40702810000000000000" inputmode="numeric" maxlength="20" autocomplete="off"></div>
+              <div class="field"><label for="companyCorrAccount">Корр. счёт</label><input class="input" id="companyCorrAccount" placeholder="30101810100000000777" inputmode="numeric" maxlength="20" autocomplete="off"></div>
+              <div class="field"><label for="companyPhone">Телефон</label><input class="input" id="companyPhone" type="tel" placeholder="+7 902 000-00-00" autocomplete="tel"></div>
+              <div class="field"><label for="companyEmail">Email</label><input class="input" id="companyEmail" type="email" placeholder="office@example.ru" autocomplete="email"></div>
+            </div>
+            <button class="btn btn-primary" id="companySave" style="margin-top:12px"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить реквизиты</button>
           </section>
 
           <section class="card">
@@ -2290,14 +2309,43 @@ body.auth-locked{overflow:hidden}
         <div class="field"><label for="contractorOgrn">ОГРН / ОГРНИП</label><input class="input" id="contractorOgrn" placeholder="1022400000000" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label for="contractorBank">Банк</label><input class="input" id="contractorBank" placeholder="ПАО Сбербанк" autocomplete="off"></div>
         <div class="field"><label for="contractorBik">БИК</label><input class="input" id="contractorBik" placeholder="040407777" inputmode="numeric" maxlength="9" autocomplete="off"></div>
-        <div class="field"><label for="contractorBankAccount">Расчётный счёт</label><input class="input" id="contractorBankAccount" placeholder="40702810000000000000" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="contractorBankAccount">Расчётный счёт</label><input class="input" id="contractorBankAccount" placeholder="40702810000000000000" inputmode="numeric" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label for="contractorCorrAccount">Корр. счёт</label><input class="input" id="contractorCorrAccount" placeholder="30101810100000000777" inputmode="numeric" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label for="contractorTaxSystem">Налоговый статус</label><select class="input" id="contractorTaxSystem"><option value="">Не указан</option><option value="osno">ОСНО</option><option value="usn">УСН</option><option value="npd">НПД</option></select></div>
+        <div class="field"><label for="contractorVatRate">НДС, %</label><input class="input" id="contractorVatRate" type="number" min="0" step="0.01" placeholder="20" inputmode="decimal"></div>
+        <div class="field"><label for="contractorVatMode">НДС в сумме</label><select class="input" id="contractorVatMode"><option value="none">Без НДС</option><option value="included">Включён в сумму</option><option value="on_top">Сверху</option></select></div>
         <div class="field"><label for="contractorContract">Договор</label><input class="input" id="contractorContract" placeholder="№ 12 от 01.01.2026" autocomplete="off"></div>
         <div class="field"><label for="contractorPaymentTermDays">Отсрочка, дней</label><input class="input" id="contractorPaymentTermDays" type="number" min="0" step="1" placeholder="14" inputmode="numeric"></div>
+        <div class="field" style="grid-column:1/-1"><label>Договор (файл)</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="input" type="file" id="contractorContractFile" accept=".pdf,image/*" style="max-width:320px"><button type="button" class="btn btn-sm btn-ghost" data-remove-contract-file>Убрать</button></div><span class="hint-text" id="contractorContractFileInfo">Файл не прикреплён</span></div>
       </div>
+      <div class="info-item" id="contractorValidation" style="display:none;margin-top:10px"></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" data-close="contractorModal">Отмена</button>
       <button class="btn btn-primary" id="contractorSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ДОКУМЕНТЫ КОНТРАГЕНТА ================= -->
+<div class="modal-backdrop" id="contractorDocsModal" aria-hidden="true">
+  <div class="modal" style="max-width:600px" role="dialog" aria-modal="true" aria-labelledby="contractorDocsTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="contractorDocsTitle">Документы контрагента</h3><p id="contractorDocsSubtitle">Счёт, акт, сверка и договор</p></div>
+      <button class="icon-btn sm" data-close="contractorDocsModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" id="docsContractorId">
+    <div class="grid-2">
+      <div class="field"><label for="docsFrom">Период с</label><input class="input" type="date" id="docsFrom"></div>
+      <div class="field"><label for="docsTo">по</label><input class="input" type="date" id="docsTo"></div>
+    </div>
+    <div class="info-item" style="margin-top:10px"><svg class="icon"><use href="#i-info"/></svg><span>Откроется окно печати. Выберите «Сохранить как PDF».</span></div>
+    <div class="page-actions" style="margin-top:14px">
+      <button class="btn btn-primary" data-contractor-doc="invoice"><svg class="icon icon-sm"><use href="#i-file"/></svg> Счёт на оплату</button>
+      <button class="btn" data-contractor-doc="act"><svg class="icon icon-sm"><use href="#i-file"/></svg> Акт работ</button>
+      <button class="btn" data-contractor-doc="reconciliation"><svg class="icon icon-sm"><use href="#i-file"/></svg> Акт сверки</button>
+      <button class="btn" data-contractor-contract><svg class="icon icon-sm"><use href="#i-download"/></svg> Договор</button>
     </div>
   </div>
 </div>
@@ -2767,6 +2815,7 @@ let state = {
   drivers: [],
   organizations: ["ИП Петров", "ООО Пример"],
   contractors: [],
+  company: { name: '', inn: '', kpp: '', ogrn: '', address: '', bank: '', bik: '', account: '', corrAccount: '', phone: '', email: '' },
   theme: 'light',
   viewMode: 'grid',
   isNdsPayer: false,
@@ -2784,6 +2833,7 @@ let saveTimer = null;
 let confirmResolver = null;
 let contractorQuickAdd = false;
 let contractorContactsDraft = [];
+let contractorContractDraft = null;
 const tripFilters = { q: '', month: '', carId: '', org: '', contractorId: '' };
 const contractorFilters = { q: '', type: '', debt: '' };
 const stockFilters = { q: '', category: '' };
@@ -2980,6 +3030,31 @@ function combineCityAddress(city = '', address = '') {
   return a.toLowerCase().includes(c.toLowerCase()) ? a : `${c}, ${a}`;
 }
 
+function normalizeCompany(item = {}) {
+  return {
+    name: String(item.name || '').trim(),
+    inn: String(item.inn || '').trim(),
+    kpp: String(item.kpp || '').trim(),
+    ogrn: String(item.ogrn || '').trim(),
+    address: String(item.address || '').trim(),
+    bank: String(item.bank || '').trim(),
+    bik: String(item.bik || '').replace(/\D/g, '').slice(0, 9),
+    account: String(item.account || '').replace(/\D/g, '').slice(0, 20),
+    corrAccount: String(item.corrAccount || '').replace(/\D/g, '').slice(0, 20),
+    phone: String(item.phone || '').trim(),
+    email: String(item.email || '').trim()
+  };
+}
+
+function normalizeContractFile(value) {
+  if (!value || typeof value !== 'object' || !String(value.dataUrl || '').startsWith('data:')) return null;
+  return {
+    name: String(value.name || 'Договор').slice(0, 180),
+    type: String(value.type || 'application/octet-stream').slice(0, 100),
+    dataUrl: String(value.dataUrl)
+  };
+}
+
 function normalizeContractor(item = {}, index = 0) {
   const type = CONTRACTOR_TYPES[item.type] ? item.type : 'customer';
   return {
@@ -2998,6 +3073,11 @@ function normalizeContractor(item = {}, index = 0) {
     bank: String(item.bank || '').trim(),
     bik: String(item.bik || '').replace(/\D/g, '').slice(0, 9),
     bankAccount: String(item.bankAccount || '').trim(),
+    corrAccount: String(item.corrAccount || '').replace(/\D/g, '').slice(0, 20),
+    taxSystem: ['osno', 'usn', 'npd'].includes(item.taxSystem) ? item.taxSystem : '',
+    vatRate: Math.max(0, num(item.vatRate)),
+    vatMode: ['none', 'included', 'on_top'].includes(item.vatMode) ? item.vatMode : 'none',
+    contractFile: normalizeContractFile(item.contractFile),
     contract: String(item.contract || '').trim(),
     paymentTermDays: Math.max(0, num(item.paymentTermDays)),
     contacts: (Array.isArray(item.contacts) ? item.contacts : [])
@@ -3025,6 +3105,8 @@ function normalizeState() {
     .filter(o => typeof o === 'string')
     .map(o => o.trim())
     .filter(Boolean)));
+  state.company = normalizeCompany(state.company);
+  if (!state.company.name) state.company.name = state.organizations[0] || '';
 
   const rawContractors = Array.isArray(state.contractors)
     ? state.contractors
@@ -3443,6 +3525,10 @@ function buildDemoState() {
   contractors[0].bank = 'ПАО Сбербанк';
   contractors[0].bik = '040407777';
   contractors[0].bankAccount = '40702810000000000001';
+  contractors[0].corrAccount = '30101810800000000777';
+  contractors[0].taxSystem = 'osno';
+  contractors[0].vatRate = 20;
+  contractors[0].vatMode = 'included';
   contractors[0].contract = '№ 12 от 01.02.2026';
   contractors[0].paymentTermDays = 14;
   contractors[0].contacts = [
@@ -3458,6 +3544,10 @@ function buildDemoState() {
   contractors[1].bank = 'ПАО Сбербанк';
   contractors[1].bik = '040407777';
   contractors[1].bankAccount = '40702810000000000002';
+  contractors[1].corrAccount = '30101810800000000777';
+  contractors[1].taxSystem = 'usn';
+  contractors[1].vatRate = 0;
+  contractors[1].vatMode = 'none';
   contractors[1].contract = '№ 7 от 15.01.2026';
   contractors[1].paymentTermDays = 20;
   contractors[1].contacts = [
@@ -3471,6 +3561,10 @@ function buildDemoState() {
   contractors[2].bank = 'АО «Тинькофф Банк»';
   contractors[2].bik = '044525974';
   contractors[2].bankAccount = '40802810000000000003';
+  contractors[2].corrAccount = '30101810145250000974';
+  contractors[2].taxSystem = 'npd';
+  contractors[2].vatRate = 0;
+  contractors[2].vatMode = 'none';
   contractors[2].contract = 'Поставка № 4';
   contractors[2].paymentTermDays = 7;
   contractors[2].contacts = [
@@ -3579,6 +3673,7 @@ function buildDemoState() {
   ];
   return {
     cars, trips, organizations, contractors, fuelLog, parts, toRecords,
+    company: { name: 'ИП Петров', inn: '2460000000', kpp: '246001001', address: 'Красноярск, ул. Ленина, 1', bank: 'ПАО Сбербанк', bik: '040407777', account: '40702810000000000000', corrAccount: '30101810800000000777', phone: '+7 902 000-00-00', email: 'office@example.ru' },
     warehouse: [
       { id: 'demo-stock-1', name: 'Масло моторное 5W-30', category: 'oil', qty: 18, unit: 'л', minQty: 10, price: 850, location: 'Стеллаж 1', note: 'Для Volvo и KAMAZ', updatedAt: todayISO() },
       { id: 'demo-stock-2', name: 'Фильтр масляный', category: 'filter', qty: 4, unit: 'шт', minQty: 5, price: 1200, location: 'Стеллаж 2', note: '', updatedAt: todayISO() },
@@ -3987,6 +4082,7 @@ function renderAll() {
   renderNotifications();
   applyNotificationSettings();
   renderOrgs();
+  renderCompanyForm();
   renderContractors();
   renderDriverDatalist();
   renderTripRouteDatalist();
@@ -8007,6 +8103,341 @@ function contractorPaymentTermLabel(contractor) {
   return num(contractor.paymentTermDays) > 0 ? `отсрочка ${num(contractor.paymentTermDays)} дн.` : '';
 }
 
+function addDaysISO(iso, days) {
+  if (!normalizeDate(iso)) return '';
+  const date = parseISO(normalizeDate(iso));
+  date.setDate(date.getDate() + num(days));
+  return isoLocal(date);
+}
+
+function daysBetweenISO(from, to) {
+  const a = parseISO(normalizeDate(from));
+  const b = parseISO(normalizeDate(to));
+  return Math.floor((b - a) / 86400000);
+}
+
+function contractorTaxLabel(contractor) {
+  return ({ osno: 'ОСНО', usn: 'УСН', npd: 'НПД' })[contractor?.taxSystem] || '';
+}
+
+function contractorVatLabel(contractor) {
+  const rate = num(contractor?.vatRate);
+  if (!rate || contractor?.vatMode === 'none') return '';
+  return `НДС ${rate.toLocaleString('ru-RU')}%`;
+}
+
+function contractorDocTotals(contractor, trips) {
+  const base = trips.reduce((sum, trip) => sum + tripBilledAmount(trip), 0);
+  const rate = Math.max(0, num(contractor.vatRate));
+  const mode = contractor.vatMode || 'none';
+  let vat = 0;
+  let total = base;
+  if (rate > 0 && mode === 'included') vat = base * rate / (100 + rate);
+  if (rate > 0 && mode === 'on_top') { vat = base * rate / 100; total = base + vat; }
+  return { base, vat, total, rate, mode };
+}
+
+function contractorOverdue(contractor) {
+  const term = num(contractor.paymentTermDays);
+  if (!term) return null;
+  const trips = contractorTrips(contractor)
+    .filter(trip => tripBilledAmount(trip) > 0 && normalizeDate(trip.date))
+    .sort((a, b) => normalizeDate(a.date).localeCompare(normalizeDate(b.date)));
+  let paidLeft = contractorPaid(contractor);
+  let result = null;
+  trips.forEach(trip => {
+    const amount = tripBilledAmount(trip);
+    const applied = Math.min(paidLeft, amount);
+    paidLeft -= applied;
+    const unpaid = amount - applied;
+    if (unpaid <= 0.009) return;
+    const dueDate = addDaysISO(trip.date, term);
+    const days = daysBetweenISO(dueDate, todayISO());
+    if (days <= 0) return;
+    if (!result) result = { amount: 0, days: 0, dueDate };
+    result.amount += unpaid;
+    result.days = Math.max(result.days, days);
+    if (dueDate < result.dueDate) result.dueDate = dueDate;
+  });
+  return result;
+}
+
+function digitsOnly(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function validInn(value) {
+  const d = digitsOnly(value);
+  if (![10, 12].includes(d.length)) return false;
+  const nums = d.split('').map(Number);
+  const checksum = (weights) => nums.slice(0, weights.length).reduce((sum, digit, index) => sum + digit * weights[index], 0) % 11 % 10;
+  if (d.length === 10) return checksum([2, 4, 10, 3, 5, 9, 4, 6, 8]) === nums[9];
+  return checksum([7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === nums[10]
+    && checksum([3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === nums[11];
+}
+
+function validOgrn(value) {
+  const d = digitsOnly(value);
+  if (d.length === 13) return Number(d.slice(0, 12)) % 11 % 10 === Number(d[12]);
+  if (d.length === 15) return Number(d.slice(0, 14)) % 13 % 10 === Number(d[14]);
+  return false;
+}
+
+function contractorRequisiteIssues(contractor) {
+  const issues = [];
+  if (contractor.inn && !validInn(contractor.inn)) issues.push('ИНН не проходит проверку');
+  if (contractor.kpp && !/^\d{9}$/.test(digitsOnly(contractor.kpp))) issues.push('КПП должен быть 9 цифр');
+  if (contractor.ogrn && !validOgrn(contractor.ogrn)) issues.push('ОГРН/ОГРНИП не проходит проверку');
+  if (contractor.bik && !/^\d{9}$/.test(digitsOnly(contractor.bik))) issues.push('БИК должен быть 9 цифр');
+  if (contractor.bankAccount && !/^\d{20}$/.test(digitsOnly(contractor.bankAccount))) issues.push('Расчётный счёт должен быть 20 цифр');
+  if (contractor.corrAccount && !/^\d{20}$/.test(digitsOnly(contractor.corrAccount))) issues.push('Корр. счёт должен быть 20 цифр');
+  return issues;
+}
+
+function renderContractorContractFileInfo() {
+  const info = $('#contractorContractFileInfo');
+  if (!info) return;
+  info.textContent = contractorContractDraft
+    ? `Прикреплён: ${contractorContractDraft.name}`
+    : 'Файл не прикреплён';
+}
+
+function readFileDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function companyForDocument() {
+  const company = state.company || {};
+  return {
+    ...company,
+    name: company.name || state.organizations[0] || 'Исполнитель'
+  };
+}
+
+function tripRouteLabel(trip) {
+  return trip.route || [trip.from, trip.to].filter(Boolean).join(' → ') || trip.comment || 'Рейс';
+}
+
+function docPartyHtml(label, party) {
+  return `<div class="party"><b>${esc(label)}</b><div>${esc(party.name || '—')}</div>`
+    + `<div>ИНН ${esc(party.inn || '—')}${party.kpp ? ` · КПП ${esc(party.kpp)}` : ''}</div>`
+    + `<div>${esc(party.address || party.legalAddress || party.actualAddress || '')}</div>`
+    + `<div>${esc(party.phone || '')} ${esc(party.email || '')}</div></div>`;
+}
+
+function bankHtml(label, party) {
+  return `<div class="bank"><b>${esc(label)}</b>`
+    + `<div>${esc(party.bank || '—')}</div>`
+    + `<div>БИК ${esc(party.bik || '—')} · р/с ${esc(party.account || party.bankAccount || '—')}</div>`
+    + `<div>к/с ${esc(party.corrAccount || '—')}</div></div>`;
+}
+
+function contractorDocHtml(contractor, kind, from, to, trips) {
+  const company = companyForDocument();
+  const totals = contractorDocTotals(contractor, trips);
+  const isAct = kind === 'act';
+  const title = isAct ? 'Акт выполненных работ' : 'Счёт на оплату';
+  const number = `${isAct ? 'АКТ' : 'СЧ'}-${normalizeDate(to || todayISO()).replace(/-/g, '')}-${String(contractor.id || '').slice(-4)}`;
+  const rows = trips.length
+    ? trips.map(trip => `<tr><td>${esc(fmtDate(trip.date))}</td><td>${esc(tripRouteLabel(trip))}</td><td>${esc(trip.carName || '')}</td><td class="num">${esc(fmtMoney(tripBilledAmount(trip)))}</td></tr>`).join('')
+    : '<tr><td colspan="4">За выбранный период рейсов нет</td></tr>';
+  const vatLine = totals.vat > 0
+    ? `<div>НДС ${esc(totals.rate.toLocaleString('ru-RU'))}%: <b>${esc(fmtMoney(totals.vat))}</b></div>`
+    : '<div>Без НДС</div>';
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)} — ${esc(contractor.name)}</title>
+<style>
+@page{size:A4;margin:14mm}
+*{box-sizing:border-box}body{font:12px/1.45 Arial,sans-serif;color:#111;margin:0}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;margin:14px 0 6px}.muted{color:#666}
+.head{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #222;padding-bottom:12px;margin-bottom:16px}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:14px}.party,.bank{border:1px solid #bbb;padding:9px;border-radius:4px;min-height:92px}.party div,.bank div{margin-top:3px}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #bbb;padding:7px;text-align:left}th{background:#f2f2f2}.num{text-align:right;white-space:nowrap}
+.total{margin-top:12px;text-align:right;font-size:14px}.total b{font-size:17px}.sign{display:flex;justify-content:space-between;gap:30px;margin-top:46px}.sign div{flex:1;border-top:1px solid #222;padding-top:6px}
+.note{font-size:10px;color:#666;margin-top:20px}
+</style></head><body>
+<div class="head"><div><h1>${esc(title)} № ${esc(number)}</h1><div class="muted">от ${esc(fmtDate(to || todayISO()))}</div></div><div class="muted">${esc(company.name)}</div></div>
+<div class="parties">${docPartyHtml('Поставщик', company)}${docPartyHtml('Заказчик', contractor)}</div>
+${bankHtml('Банк получателя', company)}
+<h2>${isAct ? 'Выполненные работы' : 'Предмет счёта'}</h2>
+<table><thead><tr><th>Дата</th><th>Рейс</th><th>Машина</th><th class="num">Сумма</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="total"><div>Итого: <b>${esc(fmtMoney(totals.total))}</b></div>${vatLine}<div>Период: ${esc(fmtDate(from))} — ${esc(fmtDate(to))}</div></div>
+<div class="sign"><div>Поставщик: ${esc(company.name)}</div><div>Заказчик: ${esc(contractor.name)}</div></div>
+<div class="note">Документ сформирован в «Автопарк Контроль». Проверьте реквизиты перед отправкой.</div>
+</body></html>`;
+}
+
+function contractorReconciliationHtml(contractor, from, to) {
+  const company = companyForDocument();
+  const allTrips = contractorTrips(contractor).filter(trip => normalizeDate(trip.date));
+  const allPayments = contractor.payments || [];
+  const beforeTrips = allTrips.filter(trip => normalizeDate(trip.date) < from);
+  const beforePayments = allPayments.filter(payment => normalizeDate(payment.date) < from);
+  const periodTrips = allTrips.filter(trip => normalizeDate(trip.date) >= from && normalizeDate(trip.date) <= to);
+  const periodPayments = allPayments.filter(payment => normalizeDate(payment.date) >= from && normalizeDate(payment.date) <= to);
+  const opening = beforeTrips.reduce((sum, trip) => sum + tripBilledAmount(trip), 0) - beforePayments.reduce((sum, payment) => sum + num(payment.amount), 0);
+  const charged = periodTrips.reduce((sum, trip) => sum + tripBilledAmount(trip), 0);
+  const paid = periodPayments.reduce((sum, payment) => sum + num(payment.amount), 0);
+  const closing = opening + charged - paid;
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Акт сверки — ${esc(contractor.name)}</title>
+<style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px/1.45 Arial,sans-serif;color:#111}h1{font-size:20px;margin:0 0 4px}.muted{color:#666}.head{border-bottom:2px solid #222;padding-bottom:12px;margin-bottom:16px}.parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:14px}.party{border:1px solid #bbb;padding:9px;border-radius:4px}.party div{margin-top:3px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f2f2f2}.num{text-align:right}.total{margin-top:14px;text-align:right;font-size:14px}.total b{font-size:17px}.sign{display:flex;justify-content:space-between;gap:30px;margin-top:46px}.sign div{flex:1;border-top:1px solid #222;padding-top:6px}</style></head><body>
+<div class="head"><h1>Акт сверки взаимных расчётов</h1><div class="muted">Период: ${esc(fmtDate(from))} — ${esc(fmtDate(to))}</div></div>
+<div class="parties">${docPartyHtml('Поставщик', company)}${docPartyHtml('Заказчик', contractor)}</div>
+<table><tbody>
+<tr><th>Сальдо на начало периода</th><td class="num">${esc(fmtMoney(opening))}</td></tr>
+<tr><th>Начислено за период</th><td class="num">${esc(fmtMoney(charged))}</td></tr>
+<tr><th>Оплачено за период</th><td class="num">${esc(fmtMoney(paid))}</td></tr>
+<tr><th>Сальдо на конец периода</th><td class="num"><b>${esc(fmtMoney(closing))}</b></td></tr>
+</tbody></table>
+<div class="total">${closing > 0 ? `Задолженность заказчика: <b>${esc(fmtMoney(closing))}</b>` : closing < 0 ? `Переплата: <b>${esc(fmtMoney(-closing))}</b>` : '<b>Расчёты закрыты</b>'}</div>
+<div class="sign"><div>Поставщик: ${esc(company.name)}</div><div>Заказчик: ${esc(contractor.name)}</div></div>
+<div class="muted" style="margin-top:18px;font-size:10px">Документ сформирован в «Автопарк Контроль».</div>
+</body></html>`;
+}
+
+function openContractorDocs(id) {
+  const contractor = state.contractors.find(item => item.id === id);
+  if (!contractor) return;
+  $('#docsContractorId').value = contractor.id;
+  $('#contractorDocsTitle').textContent = `Документы: ${contractor.name}`;
+  $('#docsFrom').value = `${todayISO().slice(0, 7)}-01`;
+  $('#docsTo').value = todayISO();
+  openModal('contractorDocsModal');
+}
+
+function printContractorDocument(kind) {
+  const contractor = state.contractors.find(item => item.id === $('#docsContractorId').value);
+  if (!contractor) return;
+  const from = $('#docsFrom').value || '2000-01-01';
+  const to = $('#docsTo').value || todayISO();
+  if (from > to) {
+    showToast('Дата начала периода позже даты окончания', 'error');
+    return;
+  }
+  const html = kind === 'reconciliation'
+    ? contractorReconciliationHtml(contractor, from, to)
+    : contractorDocHtml(contractor, kind, from, to, contractorTrips(contractor)
+        .filter(trip => normalizeDate(trip.date) >= from && normalizeDate(trip.date) <= to)
+        .sort((a, b) => normalizeDate(a.date).localeCompare(normalizeDate(b.date))));
+  const win = window.open('', '_blank', 'width=920,height=720');
+  if (!win) {
+    showToast('Разрешите всплывающие окна, чтобы открыть документ', 'error');
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => { try { win.focus(); win.print(); } catch (error) {} }, 350);
+}
+
+function openContractorContract(id) {
+  const contractor = state.contractors.find(item => item.id === id);
+  const file = contractor?.contractFile;
+  if (!file) {
+    showToast('Договор не прикреплён', 'info');
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = file.dataUrl;
+  link.download = file.name || 'dogovor';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function normalizeBankDate(value) {
+  const text = String(value || '').trim();
+  const dotted = text.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  if (dotted) return `${dotted[3]}-${dotted[2].padStart(2, '0')}-${dotted[1].padStart(2, '0')}`;
+  return normalizeDate(text);
+}
+
+async function importContractorBankStatement(file) {
+  try {
+    const rows = parseDelimited(await file.text());
+    if (rows.length < 2) throw new Error('в файле нет строк с данными');
+    const normalized = rows[0].map(value => String(value || '').toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''));
+    const find = aliases => normalized.findIndex(value => aliases.includes(value));
+    const dateIndex = find(['дата', 'date', 'датаоперации', 'датаплатежа']);
+    const amountIndex = find(['сумма', 'amount', 'суммаоперации', 'поступление']);
+    const purposeIndex = find(['назначение', 'назначениеплатежа', 'purpose', 'описание', 'комментарий']);
+    const contractorIndex = find(['контрагент', 'плательщик', 'наименование', 'counterparty']);
+    const innIndex = find(['инн', 'inn']);
+    if (dateIndex < 0 || amountIndex < 0) throw new Error('нужны колонки «Дата» и «Сумма»');
+    let added = 0;
+    let duplicate = 0;
+    let unmatched = 0;
+    rows.slice(1).forEach(row => {
+      const date = normalizeBankDate(row[dateIndex]);
+      const amount = Math.abs(num(row[amountIndex]));
+      if (!date || amount <= 0) return;
+      const purpose = purposeIndex >= 0 ? String(row[purposeIndex] || '').trim() : '';
+      const explicit = contractorIndex >= 0 ? String(row[contractorIndex] || '').trim() : '';
+      const inn = innIndex >= 0 ? digitsOnly(row[innIndex]) : '';
+      const contractor = state.contractors.find(item => (inn && item.inn === inn)
+        || (explicit && normKey(item.name) === normKey(explicit))
+        || (purpose && item.inn && purpose.includes(item.inn))
+        || (purpose && item.name && purpose.toLowerCase().includes(item.name.toLowerCase())));
+      if (!contractor) { unmatched++; return; }
+      contractor.payments = Array.isArray(contractor.payments) ? contractor.payments : [];
+      const exists = contractor.payments.some(payment => normalizeDate(payment.date) === date
+        && Math.abs(num(payment.amount) - amount) < 0.01
+        && String(payment.note || '') === purpose);
+      if (exists) { duplicate++; return; }
+      contractor.payments.push({
+        id: uid(),
+        date,
+        amount,
+        note: purpose || 'Банковская выписка',
+        source: 'bank'
+      });
+      added++;
+    });
+    await saveNow();
+    renderAll();
+    showToast(`Выписка: добавлено ${added}, дублей ${duplicate}, не найдено ${unmatched}`, added ? 'success' : 'info');
+  } catch (error) {
+    showToast(`Ошибка выписки: ${error.message}`, 'error');
+  }
+}
+
+function renderCompanyForm() {
+  const company = state.company || {};
+  if (document.activeElement?.closest('#companyCard')) return;
+  const set = (id, value) => { const el = $(id); if (el) el.value = value || ''; };
+  set('#companyName', company.name);
+  set('#companyInn', company.inn);
+  set('#companyKpp', company.kpp);
+  set('#companyAddress', company.address);
+  set('#companyBank', company.bank);
+  set('#companyBik', company.bik);
+  set('#companyAccount', company.account);
+  set('#companyCorrAccount', company.corrAccount);
+  set('#companyPhone', company.phone);
+  set('#companyEmail', company.email);
+}
+
+function saveCompany() {
+  state.company = normalizeCompany({
+    name: $('#companyName').value,
+    inn: $('#companyInn').value,
+    kpp: $('#companyKpp').value,
+    address: $('#companyAddress').value,
+    bank: $('#companyBank').value,
+    bik: $('#companyBik').value,
+    account: $('#companyAccount').value,
+    corrAccount: $('#companyCorrAccount').value,
+    phone: $('#companyPhone').value,
+    email: $('#companyEmail').value
+  });
+  saveNow();
+  showToast('Реквизиты компании сохранены', 'success');
+}
+
 function renderContractorKpis() {
   const box = $('#contractorKpis');
   if (!box) return;
@@ -8014,11 +8445,12 @@ function renderContractorKpis() {
   const customers = state.contractors.filter(c => c.type === 'customer' || c.type === 'both').length;
   const suppliers = state.contractors.filter(c => c.type === 'supplier' || c.type === 'both').length;
   const debt = state.contractors.reduce((sum, c) => sum + Math.max(0, contractorDebt(c)), 0);
+  const overdue = state.contractors.reduce((sum, c) => sum + Math.max(0, contractorOverdue(c)?.amount || 0), 0);
   box.innerHTML = [
     kpiCard({ i: 0, iconName: 'building', label: 'Всего контрагентов', value: total, sub: 'заказчики и поставщики' }),
     kpiCard({ i: 1, iconName: 'user', label: 'Заказчики', value: customers, sub: 'кто платит за рейсы' }),
     kpiCard({ i: 2, iconName: 'box', label: 'Поставщики', value: suppliers, sub: 'запчасти, сервис, ГСМ' }),
-    kpiCard({ i: 3, iconName: 'coins', label: 'Долг по счетам', value: fmtMoney(debt), sub: 'счёт минус оплаты' })
+    kpiCard({ i: 3, iconName: 'coins', label: 'Долг по счетам', value: fmtMoney(debt), sub: overdue ? `в т.ч. просрочено ${fmtMoney(overdue)}` : 'счёт минус оплаты' })
   ].join('');
 }
 
@@ -8084,9 +8516,10 @@ function renderContractorList() {
       c.website ? `<a href="${esc(contractorWebsiteHref(c.website))}" target="_blank" rel="noopener" data-contact-link>${esc(c.website)}</a>` : ''
     ].filter(Boolean).join('');
     const extraContacts = (c.contacts || []).map(item => [contractorContactRoleLabel(item.role), item.name, item.phone].filter(Boolean).join(' · ')).filter(Boolean);
-    const sub = [typeInfo.label, c.contact, c.inn ? `ИНН ${c.inn}` : '', contractorPaymentTermLabel(c)].filter(Boolean).join(' · ');
-    const debtClass = debt > 0 ? 'out' : 'in';
-    const debtText = debt > 0 ? `долг ${fmtMoney(debt)}` : debt < 0 ? `переплата ${fmtMoney(-debt)}` : 'оплачено';
+    const sub = [typeInfo.label, c.contact, contractorTaxLabel(c), c.inn ? `ИНН ${c.inn}` : '', contractorPaymentTermLabel(c)].filter(Boolean).join(' · ');
+    const overdue = contractorOverdue(c);
+    const debtClass = overdue || debt > 0 ? 'out' : 'in';
+    const debtText = overdue ? `просрочено ${overdue.days} дн. · ${fmtMoney(overdue.amount)}` : debt > 0 ? `долг ${fmtMoney(debt)}` : debt < 0 ? `переплата ${fmtMoney(-debt)}` : 'оплачено';
     return `<div class="contractor-row" data-edit-contractor="${esc(c.id)}">
       <div class="contractor-avatar">${esc(contractorInitials(c.name))}</div>
       <div class="contractor-main">
@@ -8099,6 +8532,7 @@ function renderContractorList() {
       </div>
       <div class="contractor-stats"><span>${trips.length} ${plural(trips.length, ['рейс', 'рейса', 'рейсов'])} · счёт</span><b>${fmtMoney(billed)}</b><small class="${debtClass}">${debtText}</small></div>
       <div class="contractor-actions">
+        <button class="icon-btn sm" data-docs-contractor="${esc(c.id)}" title="Счёт, акт, сверка, договор" aria-label="Документы контрагента">${icon('file')}</button>
         <button class="icon-btn sm" data-pay-contractor="${esc(c.id)}" title="Добавить оплату" aria-label="Добавить оплату">${icon('coins')}</button>
         <button class="icon-btn sm" data-edit-contractor="${esc(c.id)}" title="Изменить" aria-label="Изменить контрагента">${icon('edit')}</button>
         <button class="icon-btn sm danger" data-del-contractor="${esc(c.id)}" title="Удалить" aria-label="Удалить контрагента">${icon('trash')}</button>
@@ -8179,9 +8613,19 @@ function openContractorModal(id = null, options = {}) {
   $('#contractorBank').value = contractor?.bank || '';
   $('#contractorBik').value = contractor?.bik || '';
   $('#contractorBankAccount').value = contractor?.bankAccount || '';
+  $('#contractorCorrAccount').value = contractor?.corrAccount || '';
+  $('#contractorTaxSystem').value = contractor?.taxSystem || '';
+  $('#contractorVatRate').value = contractor?.vatRate || '';
+  $('#contractorVatMode').value = contractor?.vatMode || 'none';
   $('#contractorContract').value = contractor?.contract || '';
   $('#contractorPaymentTermDays').value = contractor?.paymentTermDays || '';
   $('#contractorNote').value = contractor?.note || '';
+  contractorContractDraft = contractor?.contractFile || null;
+  const contractFileInput = $('#contractorContractFile');
+  if (contractFileInput) contractFileInput.value = '';
+  renderContractorContractFileInfo();
+  const validationBox = $('#contractorValidation');
+  if (validationBox) { validationBox.style.display = 'none'; validationBox.innerHTML = ''; }
   contractorContactsDraft = (contractor?.contacts || []).map(contact => ({ ...contact }));
   renderContractorContactsDraft();
   openModal('contractorModal');
@@ -8219,12 +8663,26 @@ function saveContractor() {
     actualAddress: $('#contractorActualAddress').value.trim(),
     bank: $('#contractorBank').value.trim(),
     bik: $('#contractorBik').value.replace(/\D/g, '').slice(0, 9),
-    bankAccount: $('#contractorBankAccount').value.trim(),
+    bankAccount: $('#contractorBankAccount').value.replace(/\D/g, '').slice(0, 20),
+    corrAccount: $('#contractorCorrAccount').value.replace(/\D/g, '').slice(0, 20),
+    taxSystem: $('#contractorTaxSystem').value,
+    vatRate: Math.max(0, num($('#contractorVatRate').value)),
+    vatMode: $('#contractorVatMode').value,
+    contractFile: contractorContractDraft,
     contract: $('#contractorContract').value.trim(),
     paymentTermDays: Math.max(0, num($('#contractorPaymentTermDays').value)),
     contacts: collectContractorContacts(),
     note: $('#contractorNote').value.trim()
   };
+  const issues = contractorRequisiteIssues(payload);
+  const validationBox = $('#contractorValidation');
+  if (validationBox) {
+    validationBox.style.display = issues.length ? '' : 'none';
+    validationBox.innerHTML = issues.length
+      ? `<svg class="icon"><use href="#i-alert"/></svg><span><b>Проверьте реквизиты:</b> ${issues.map(esc).join('; ')}</span>`
+      : '';
+  }
+  if (issues.length) showToast(`Проверьте реквизиты: ${issues.join('; ')}`, 'warn');
   let savedId;
   if (existing) {
     Object.assign(existing, payload);
@@ -8398,7 +8856,11 @@ const CONTRACTOR_CSV_FIELDS = {
   actualAddress: ['фактическийадрес', 'фактадрес', 'actualaddress', 'actual'],
   bank: ['банк', 'bank'],
   bik: ['бик', 'bik', 'бикбанка'],
-  bankAccount: ['расчетныйсчет', 'рс', 'bankaccount', 'счет'],
+  bankAccount: ['расчетныйсчет', 'расчётныйсчёт', 'рс', 'bankaccount', 'счет', 'счёт'],
+  corrAccount: ['коррсчет', 'коррсчёт', 'корреспондентскийсчет', 'кс', 'corraccount'],
+  taxSystem: ['налоговыйстатус', 'налоговыйрежим', 'налогообложение', 'taxsystem'],
+  vatRate: ['ндс', 'ставкандс', 'vatrate'],
+  vatMode: ['ндсвсумме', 'режимндс', 'vatmode'],
   contract: ['договор', 'contract'],
   paymentTermDays: ['отсрочка', 'отсрочкадней', 'paymenttermdays'],
   note: ['комментарий', 'примечание', 'note']
@@ -8412,6 +8874,21 @@ function contractorCsvHeaderMap(header) {
     if (index >= 0) result[field] = index;
   });
   return result;
+}
+
+function contractorTaxFromText(value) {
+  const text = String(value || '').toLowerCase();
+  if (text.includes('осно')) return 'osno';
+  if (text.includes('усн')) return 'usn';
+  if (text.includes('нпд') || text.includes('самозан')) return 'npd';
+  return ['osno', 'usn', 'npd'].includes(text) ? text : '';
+}
+
+function contractorVatModeFromText(value) {
+  const text = String(value || '').toLowerCase();
+  if (text.includes('сверху') || text === 'on_top') return 'on_top';
+  if (text.includes('включ') || text === 'included') return 'included';
+  return 'none';
 }
 
 function contractorTypeFromText(value) {
@@ -8438,6 +8915,10 @@ function contractorImportPayload(row, map) {
     bank: value('bank'),
     bik: value('bik'),
     bankAccount: value('bankAccount'),
+    corrAccount: value('corrAccount'),
+    taxSystem: contractorTaxFromText(value('taxSystem')),
+    vatRate: Math.max(0, num(value('vatRate'))),
+    vatMode: contractorVatModeFromText(value('vatMode')),
     contract: value('contract'),
     paymentTermDays: Math.max(0, num(value('paymentTermDays'))),
     note: value('note')
@@ -8461,7 +8942,7 @@ async function importContractorCSV(file) {
         || normKey(c.name) === normKey(payload.name));
       if (existing) {
         let changed = false;
-        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'legalAddress', 'actualAddress', 'bank', 'bik', 'bankAccount', 'contract', 'note'].forEach(field => {
+        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'legalAddress', 'actualAddress', 'bank', 'bik', 'bankAccount', 'corrAccount', 'taxSystem', 'vatRate', 'vatMode', 'contract', 'note'].forEach(field => {
           if (!existing[field] && payload[field]) { existing[field] = payload[field]; changed = true; }
         });
         if (!existing.paymentTermDays && payload.paymentTermDays) { existing.paymentTermDays = payload.paymentTermDays; changed = true; }
@@ -8562,8 +9043,8 @@ function exportContractorsCSV() {
     showToast('Нет контрагентов для экспорта', 'error');
     return;
   }
-  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Юридический адрес', 'Фактический адрес', 'Банк', 'БИК', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
-  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.bank, c.bik, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
+  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Юридический адрес', 'Фактический адрес', 'Банк', 'БИК', 'Расчётный счёт', 'Корр. счёт', 'Налоговый статус', 'НДС, %', 'НДС в сумме', 'Договор', 'Отсрочка, дней', 'Комментарий']];
+  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.bank, c.bik, c.bankAccount, c.corrAccount, contractorTaxLabel(c), c.vatRate, c.vatMode, c.contract, c.paymentTermDays, c.note]));
   downloadFile(`kontragenty-${todayISO()}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
   showToast(`Экспортировано: ${list.length} ${plural(list.length, ['контрагент', 'контрагента', 'контрагентов'])}`);
 }
@@ -9021,6 +9502,37 @@ function bindEvents() {
       return;
     }
 
+    if (event.target.closest('[data-import-bank]')) {
+      $('#contractorBankImportFile').click();
+      return;
+    }
+
+    const docsContractor = event.target.closest('[data-docs-contractor]');
+    if (docsContractor) {
+      openContractorDocs(docsContractor.dataset.docsContractor);
+      return;
+    }
+
+    const contractorDoc = event.target.closest('[data-contractor-doc]');
+    if (contractorDoc) {
+      printContractorDocument(contractorDoc.dataset.contractorDoc);
+      return;
+    }
+
+    const contractorContract = event.target.closest('[data-contractor-contract]');
+    if (contractorContract) {
+      openContractorContract($('#docsContractorId').value);
+      return;
+    }
+
+    if (event.target.closest('[data-remove-contract-file]')) {
+      contractorContractDraft = null;
+      const input = $('#contractorContractFile');
+      if (input) input.value = '';
+      renderContractorContractFileInfo();
+      return;
+    }
+
     const addContact = event.target.closest('[data-add-contact]');
     if (addContact) {
       contractorContactsDraft.push({ id: uid(), role: 'dispatcher', name: '', phone: '', email: '' });
@@ -9374,6 +9886,7 @@ function bindEvents() {
   $('#tripSave')?.addEventListener('click', saveTrip);
   $('#fuelSave')?.addEventListener('click', saveFuel);
   $('#orgSave')?.addEventListener('click', saveOrg);
+  $('#companySave')?.addEventListener('click', saveCompany);
   $('#contractorSave')?.addEventListener('click', saveContractor);
   $('#paymentSave')?.addEventListener('click', savePayment);
   $('#confirmOk')?.addEventListener('click', () => resolveConfirm(true));
@@ -9489,6 +10002,30 @@ function bindEvents() {
     const index = Number(row.dataset.contactIndex);
     if (!contractorContactsDraft[index]) return;
     contractorContactsDraft[index][control.dataset.contactField] = control.value;
+  });
+  $('#contractorBankImportFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) await importContractorBankStatement(file);
+  });
+  $('#contractorContractFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 500000) {
+      showToast('Файл больше 500 КБ — прикрепите меньший PDF или скан', 'error');
+      return;
+    }
+    try {
+      contractorContractDraft = {
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        dataUrl: await readFileDataUrl(file)
+      };
+      renderContractorContractFileInfo();
+    } catch (error) {
+      showToast('Не удалось прикрепить файл', 'error');
+    }
   });
   $('#contractorImportFile')?.addEventListener('change', async event => {
     const file = event.target.files?.[0];
