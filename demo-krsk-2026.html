@@ -1069,31 +1069,6 @@ body.auth-locked{overflow:hidden}
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 </svg>
 
-<div class="auth-gate" id="authGate">
-  <div class="auth-card">
-    <div class="brand">
-      <span class="brand-mark"><svg class="icon"><use href="#i-truck"/></svg></span>
-      <span class="brand-text"><strong>Автопарк Контроль</strong><span>рабочий кабинет · 2026</span></span>
-    </div>
-    <h1>Вход в приложение</h1>
-    <p>Введите логин и пароль, которые выдал администратор. Это защищает данные компании.</p>
-    <form id="authForm">
-      <div class="auth-field">
-        <label for="authEmail">Email (логин)</label>
-        <input id="authEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="client@example.ru" required>
-      </div>
-      <div class="auth-field">
-        <label for="authPassword">Пароль</label>
-        <input id="authPassword" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Введите пароль" required>
-        <button class="auth-reveal" type="button" id="authReveal">Показать</button>
-      </div>
-      <div class="auth-error" id="authError"></div>
-      <button class="btn btn-primary auth-submit" type="submit" id="authSubmit">Войти</button>
-    </form>
-    <p class="auth-note">Доступ выдаётся администратором.<br>Пароль можно посмотреть кнопкой «Показать».<br>Если не подходит — напишите Владимиру.</p>
-  </div>
-</div>
-
 <div class="app">
   <!-- ================= САЙДБАР (desktop) ================= -->
   <aside class="sidebar">
@@ -1122,7 +1097,7 @@ body.auth-locked{overflow:hidden}
         <button class="icon-btn" id="exportBtn" title="Экспорт JSON" aria-label="Экспорт JSON"><svg class="icon"><use href="#i-download"/></svg></button>
         <button class="icon-btn" data-import title="Импорт JSON" aria-label="Импорт JSON"><svg class="icon"><use href="#i-upload"/></svg></button>
       </div>
-      <div class="side-note" id="sideNote">Данные синхронизируются<br>с Firebase в реальном времени</div>
+      <div class="side-note" id="sideNote">Демо: данные только<br>в этом браузере</div>
     </div>
   </aside>
 
@@ -2223,14 +2198,7 @@ const storageRef = () => ({});
 const uploadBytes = async () => ({ ref: {} });
 const getDownloadURL = async () => '';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDYm9cYQxtOKHhm9pGLiW4kjJjGd8QPaC8",
-  authDomain: "gazzele-to.firebaseapp.com",
-  projectId: "gazzele-to",
-  storageBucket: "gazzele-to.firebasestorage.app",
-  messagingSenderId: "701758412537",
-  appId: "1:701758412537:web:142d3a27968e293b40b428"
-};
+const firebaseConfig = { mode: "offline-demo" };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
