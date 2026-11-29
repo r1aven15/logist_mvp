@@ -427,6 +427,14 @@ h1,h2,h3,h4,p{margin-top:0}
 .telemetry-note .icon{width:13px;height:13px;color:var(--ok);flex-shrink:0}
 .car-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--border)}
 .car-foot .badge{max-width:62%}
+.car-driver-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--muted)}
+.car-driver-line b{color:var(--text)}
+.fuel-journal-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.fuel-journal-note{font-size:10.5px;line-height:1.4;color:var(--muted);margin-top:2px}
+.fuel-diff{font-size:10.5px;font-weight:700;color:var(--muted)}
+.fuel-diff.bad{color:var(--danger)}
+.fuel-diff.ok{color:var(--ok)}
+.fuel-mobile-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .carousel-nav{display:flex;gap:6px}
 .carousel-nav.hidden{display:none}
 
@@ -1252,9 +1260,14 @@ body.auth-locked{overflow:hidden}
         <div class="cars-view grid" id="carsGrid"></div>
         <section class="card" style="margin-top:18px">
           <div class="card-head">
-            <div><h2>Журнал заправок</h2><p>Справочно; в прибыли — расход по рейсам</p></div>
-            <button class="btn btn-sm btn-primary" data-action="new-fuel"><svg class="icon icon-sm"><use href="#i-fuel"/></svg> Заправка</button>
+            <div><h2>Журнал заправок</h2><p>Ручные заправки и выгрузки топливных карт. В отчёты попадают только подтверждённые.</p></div>
+            <div class="page-actions" style="margin:0">
+              <button class="btn btn-sm" data-fuel-template title="Скачать шаблон CSV">Шаблон</button>
+              <button class="btn btn-sm" data-fuel-import><svg class="icon icon-sm"><use href="#i-upload"/></svg> Импорт карт</button>
+              <button class="btn btn-sm btn-primary" data-action="new-fuel"><svg class="icon icon-sm"><use href="#i-fuel"/></svg> Заправка</button>
+            </div>
           </div>
+          <input type="file" id="fuelImportFile" accept=".csv,.txt,text/csv" hidden>
           <div id="fuelLogStats" class="stat-grid" style="margin-bottom:14px"></div>
           <div id="fuelLogList"></div>
         </section>
@@ -2122,6 +2135,7 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="driverSince">Дата назначения</label><input class="input" type="date" id="driverSince"><span class="hint-text">С какой даты водитель на этой машине</span></div>
       <div class="field"><label for="driverNote">Комментарий</label><input class="input" id="driverNote" placeholder="Например, график 5/2" autocomplete="off"></div>
     </div>
+    <div class="field" style="margin-top:12px"><label for="driverFuelCards">Топливные карты</label><input class="input" id="driverFuelCards" placeholder="Например, 1234 5678 9012 3456" autocomplete="off"><span class="hint-text">Номера карт Роснефть / «Мой ПФР» через запятую. По ним заправки будут привязываться к водителю.</span></div>
 
     <div class="form-section" id="driverLicenseSection">
       <div class="section-title"><svg class="icon icon-sm"><use href="#i-file"/></svg> Права водителя</div>
@@ -2180,6 +2194,28 @@ body.auth-locked{overflow:hidden}
     <div class="modal-foot">
       <button class="btn btn-ghost" data-close="driverModal">Отмена</button>
       <button class="btn btn-primary" id="driverSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ПЕРЕСАДКА ВОДИТЕЛЯ ================= -->
+<div class="modal-backdrop" id="transferModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="transferModalTitle">Пересадка водителя</h3><p>Закрывает старую машину и открывает новую с указанного времени</p></div>
+      <button class="icon-btn sm" data-close="transferModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="field"><label for="transferDriver">Водитель</label><select class="input" id="transferDriver"></select></div>
+    <div class="field" style="margin-top:12px"><label for="transferCar">Машина</label><select class="input" id="transferCar"></select><span class="hint-text">«Без машины» — снять водителя с текущей машины.</span></div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="field"><label for="transferAt">Дата и время</label><input class="input" type="datetime-local" id="transferAt"></div>
+      <div class="field"><label for="transferNote">Комментарий</label><input class="input" id="transferNote" placeholder="Например, утренняя пересадка" autocomplete="off"></div>
+    </div>
+    <div class="hint info" style="margin-top:12px"><svg class="icon"><use href="#i-info"/></svg><span>Топливо остаётся на старой машине. Заправки с карты водителя будут привязаны к машине, на которой он был в момент заправки.</span></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="transferModal">Отмена</button>
+      <button class="btn btn-primary" id="transferSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Пересадить</button>
     </div>
   </div>
 </div>
@@ -2276,6 +2312,39 @@ body.auth-locked{overflow:hidden}
     <div class="modal-foot">
       <button class="btn btn-ghost" data-close="fuelModal">Отмена</button>
       <button class="btn btn-primary" id="fuelSave"><svg class="icon icon-sm"><use href="#i-fuel"/></svg> Добавить заправку</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: РАЗБОР ЗАПРАВКИ ================= -->
+<div class="modal-backdrop" id="fuelMatchModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fuelMatchModalTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="fuelMatchModalTitle">Разобрать заправку</h3><p id="fuelMatchSubtitle">Привяжите водителя, машину и рейс</p></div>
+      <button class="icon-btn sm" data-close="fuelMatchModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" id="fuelMatchId">
+    <div class="grid-2">
+      <div class="field"><label for="fuelMatchDriver">Водитель</label><select class="input" id="fuelMatchDriver"></select></div>
+      <div class="field"><label for="fuelMatchCar">Машина</label><select class="input" id="fuelMatchCar"></select></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="field"><label for="fuelMatchTrip">Рейс</label><select class="input" id="fuelMatchTrip"></select></div>
+      <div class="field"><label for="fuelMatchStatus">Статус</label><select class="input" id="fuelMatchStatus">
+        <option value="pending">Проверить</option>
+        <option value="matched">Сверить</option>
+        <option value="confirmed">Учтено</option>
+        <option value="rejected">Исключено</option>
+      </select></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="field"><label for="fuelMatchGlonass">ГЛОНАСС, л</label><input class="input" type="number" id="fuelMatchGlonass" min="0" step="0.1" inputmode="decimal" placeholder="Если есть"></div>
+      <div class="field"><label for="fuelMatchNote">Комментарий</label><input class="input" id="fuelMatchNote" placeholder="Например, заправка перед рейсом" autocomplete="off"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="fuelMatchModal">Отмена</button>
+      <button class="btn btn-primary" id="fuelMatchSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить</button>
     </div>
   </div>
 </div>
@@ -2566,6 +2635,42 @@ function normalizeDate(v) {
   return String(v).slice(0, 10);
 }
 
+function normalizeDateTime(v) {
+  if (!v) return '';
+  if (typeof v === 'string') {
+    const text = v.trim().replace(' ', 'T');
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) return text.slice(0, 16);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return `${text}T00:00`;
+  }
+  if (v instanceof Date) return `${isoLocal(v)}T${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
+  if (typeof v === 'object' && typeof v.seconds === 'number') {
+    const d = new Date(v.seconds * 1000);
+    return `${isoLocal(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function nowTimeHM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function nowLocalDateTime() {
+  return `${todayISO()}T${nowTimeHM()}`;
+}
+
+function fmtDateTime(v) {
+  const text = normalizeDateTime(v);
+  if (!text) return '';
+  const d = new Date(text);
+  if (Number.isNaN(d.getTime())) return fmtDate(text);
+  return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtAssignmentTime(v) {
+  return String(v || '').includes('T') ? fmtDateTime(v) : fmtDate(v);
+}
+
 function parseISO(iso) {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   return new Date(y || 2000, (m || 1) - 1, d || 1);
@@ -2604,6 +2709,29 @@ const DRIVER_PAY_TYPES = {
   fixed: { label: 'Оклад в месяц', short: 'оклад' },
   per_trip: { label: 'За рейс', short: 'за рейс' },
   none: { label: 'Не настроено', short: '—' }
+};
+
+const FUEL_STATUSES = {
+  pending: { label: 'Проверить', tone: 'warn' },
+  matched: { label: 'Сверить', tone: 'info' },
+  confirmed: { label: 'Учтено', tone: 'ok' },
+  rejected: { label: 'Исключено', tone: 'plain' }
+};
+
+const FUEL_CSV_FIELDS = {
+  datetime: ['датаивремя', 'датавремя', 'datetime'],
+  date: ['дата', 'date'],
+  time: ['время', 'time'],
+  card: ['карта', 'номеркарты', 'card', 'cardnumber'],
+  driver: ['водитель', 'фио', 'driver', 'водительфио'],
+  car: ['машина', 'автомобиль', 'госномер', 'car', 'vehicle'],
+  liters: ['литры', 'объем', 'объём', 'количество', 'liters', 'volume', 'л'],
+  cost: ['сумма', 'стоимость', 'cost', 'amount', 'руб', 'итого'],
+  station: ['азс', 'заправка', 'станция', 'station'],
+  odometer: ['пробег', 'odometer', 'mileage'],
+  glonass: ['глонасс', 'глонассл', 'glonass', 'фактлитры', 'фактически'],
+  externalId: ['номероперации', 'операция', 'id', 'operationid', 'transactionid', 'кодоперации'],
+  note: ['комментарий', 'примечание', 'note']
 };
 
 function driverStatusInfo(status) {
@@ -3010,13 +3138,14 @@ function mergeDriverRecord(target, extra) {
   });
   target.license = license;
 
+  target.fuelCards = [...new Set([...(target.fuelCards || []), ...(extra.fuelCards || [])])];
   const assignments = [];
   const seen = new Set();
   let hasOpen = false;
   [...(target.assignments || []), ...(extra.assignments || [])].forEach(item => {
-    const key = `${item.carId}|${item.from}|${item.to}`;
+    const key = `${item.carId}|${item.fromAt || item.from}|${item.toAt || item.to}`;
     if (seen.has(key)) return;
-    if (!item.to) {
+    if (!item.toAt && !item.to) {
       if (hasOpen) return;
       hasOpen = true;
     }
@@ -3024,7 +3153,7 @@ function mergeDriverRecord(target, extra) {
     assignments.push(item);
   });
   target.assignments = assignments;
-  if (!target.carId) target.carId = assignments.find(item => !item.to)?.carId || '';
+  if (!target.carId) target.carId = assignments.find(item => !item.toAt && !item.to)?.carId || '';
 }
 
 function dedupeDrivers(drivers) {
@@ -3056,23 +3185,36 @@ function normalizeDriver(value, index = 0) {
   const status = DRIVER_STATUSES[driver.status] ? driver.status : 'staff';
   const payType = DRIVER_PAY_TYPES[driver.payType] ? driver.payType : 'none';
   const car = state.cars.find(item => item.id === driver.carId) || state.cars.find(item => item.name === driver.carName);
-  const assignments = Array.isArray(driver.assignments) ? driver.assignments.map(item => ({
-    id: item.id || uid(),
-    carId: String(item.carId || ''),
-    carName: String(item.carName || ''),
-    from: normalizeDate(item.from),
-    to: normalizeDate(item.to)
-  })) : [];
+  const assignments = Array.isArray(driver.assignments) ? driver.assignments.map(item => {
+    const fromAt = normalizeDateTime(item.fromAt || item.from) || (item.from ? `${normalizeDate(item.from)}T00:00` : '');
+    const toAt = normalizeDateTime(item.toAt || item.to) || (item.to ? `${normalizeDate(item.to)}T23:59` : '');
+    return {
+      id: item.id || uid(),
+      carId: String(item.carId || ''),
+      carName: String(item.carName || ''),
+      from: fromAt ? fromAt.slice(0, 10) : normalizeDate(item.from),
+      to: toAt ? toAt.slice(0, 10) : '',
+      fromAt,
+      toAt,
+      note: String(item.note || '').trim()
+    };
+  }) : [];
   const carId = car ? car.id : String(driver.carId || '');
-  if (carId && !assignments.some(item => !item.to)) {
+  if (carId && !assignments.some(item => !item.toAt)) {
+    const fromAt = `${normalizeDate(driver.since) || todayISO()}T00:00`;
     assignments.push({
       id: uid(),
       carId,
       carName: car?.name || String(driver.carName || ''),
-      from: normalizeDate(driver.since) || todayISO(),
-      to: ''
+      from: fromAt.slice(0, 10),
+      to: '',
+      fromAt,
+      toAt: ''
     });
   }
+  const fuelCards = Array.isArray(driver.fuelCards)
+    ? driver.fuelCards.map(card => String(card || '').trim()).filter(Boolean)
+    : String(driver.fuelCards || '').split(/[,;\n]+/).map(card => card.trim()).filter(Boolean);
   return {
     ...driver,
     id: driver.id || `driver-${normKey(name) || index}`,
@@ -3083,6 +3225,7 @@ function normalizeDriver(value, index = 0) {
     rate: Math.max(0, num(driver.rate)),
     carId,
     assignments,
+    fuelCards: [...new Set(fuelCards)],
     license: normalizeDriverLicense(driver.license),
     active: driver.active !== false,
     note: String(driver.note || '').trim()
@@ -3213,7 +3356,6 @@ function normalizeState() {
     let insurance = normalizeInsurance(car.insurance);
     let kasko = normalizeKasko(car.kasko);
     const sts = normalizeSts(car.sts);
-    const isFuelTestCar = String(car.id) === 'glonass_505725';
     const resolvedTank = Math.max(1, num(car.tank) || 80);
     insurance.policy = insurance.policy || String(car.insuranceNumber || '').trim();
     insurance.company = insurance.company || String(car.insuranceCompany || '').trim();
@@ -3374,15 +3516,32 @@ function normalizeState() {
 
   state.fuelLog = state.fuelLog.map(f => {
     const car = state.cars.find(c => c.id === f.carId) || state.cars.find(c => c.name === f.carName);
+    const driver = state.drivers.find(d => d.id === f.driverId) || findDriverByName(f.driverName || f.driver);
+    const source = f.source === 'card' ? 'card' : 'manual';
+    const datetime = normalizeDateTime(f.datetime || `${normalizeDate(f.date)}T${f.time || '12:00'}`)
+      || `${normalizeDate(f.date) || todayISO()}T12:00`;
     return {
       ...f,
       id: f.id || uid(),
-      date: normalizeDate(f.date),
+      date: normalizeDate(f.date || datetime),
+      datetime,
       carId: car ? car.id : (f.carId || ''),
       carName: String(f.carName || car?.name || '').trim(),
+      driverId: driver?.id || String(f.driverId || ''),
+      driverName: String(f.driverName || driver?.name || f.driver || '').trim(),
+      card: String(f.card || '').trim(),
+      station: String(f.station || '').trim(),
       liters: Math.max(0, num(f.liters)),
       cost: Math.max(0, num(f.cost)),
-      odometer: Math.max(0, num(f.odometer))
+      odometer: Math.max(0, num(f.odometer)),
+      glonassLiters: f.glonassLiters === undefined || f.glonassLiters === null || f.glonassLiters === '' ? null : Math.max(0, num(f.glonassLiters)),
+      source,
+      status: FUEL_STATUSES[f.status] ? f.status : (source === 'card' ? 'pending' : 'confirmed'),
+      tripId: String(f.tripId || ''),
+      externalId: String(f.externalId || ''),
+      importKey: String(f.importKey || ''),
+      note: String(f.note || '').trim(),
+      affectsFuel: f.affectsFuel === undefined ? source === 'manual' : Boolean(f.affectsFuel)
     };
   });
 
@@ -4212,7 +4371,7 @@ function getFilteredTrips() {
 }
 
 function carConsumption(carId, from, to) {
-  const fills = state.fuelLog
+  const fills = confirmedFuelLog()
     .filter(f => f.carId === carId && inRange(f, from, to) && num(f.odometer) > 0)
     .sort((a, b) => num(a.odometer) - num(b.odometer));
   if (fills.length < 2) return null;
@@ -4578,6 +4737,7 @@ function carCard(car, index) {
   const kasko = kaskoStatus(car);
   const sts = stsStatus(car);
   const tank = num(car.tank) || 80;
+  const currentDriver = driverForCarAt(car.id);
   const fuelPct = clamp(fuelPercent, 0, 100);
   const fuelClass = fuelPct <= 15 ? 'danger' : fuelPct <= 35 ? 'warn' : 'ok';
   const range = num(car.fuelNorm) > 0 ? (fuelLiters / num(car.fuelNorm)) * 100 : 0;
@@ -4617,6 +4777,10 @@ function carCard(car, index) {
       <label>Пробег, км<input type="number" min="0" step="1" data-car-quick="odometer" data-car-id="${esc(car.id)}" value="${num(car.odometer)}"></label>
       <label>Топливо, ${fuelMode === 'percent' ? '%' : 'л'}<input type="number" min="0" step="0.1" data-car-quick="fuelLevel" data-car-id="${esc(car.id)}" value="${fuelMode === 'percent' ? num(fuelPercent) : num(car.fuelLevel)}"></label>
     </div>`}
+    <div class="car-driver-line">
+      <span>Водитель: <b>${currentDriver ? esc(currentDriver.name) : 'не назначен'}</b></span>
+      <button class="btn btn-sm btn-ghost" data-transfer-car="${esc(car.id)}">${icon('route', 'icon-sm')} ${currentDriver ? 'Пересадить' : 'Назначить'}</button>
+    </div>
     <div class="car-foot">
       <span class="badge ${monthIncome > 0 ? 'ok' : ''}">${icon('wallet', 'icon-sm')} ${monthIncome > 0 ? fmtMoney(monthIncome) : 'нет доходов'} за месяц</span>
       <button class="btn btn-sm btn-ghost" data-fuel-car="${esc(car.id)}">${icon('fuel', 'icon-sm')} Заправка</button>
@@ -4830,62 +4994,91 @@ function renderFuelLog() {
   const stats = $('#fuelLogStats');
   const box = $('#fuelLogList');
   if (!stats || !box) return;
-  const log = [...state.fuelLog]
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
-  const liters = sumField(log, 'liters');
-  const cost = sumField(log, 'cost');
-  const avgPrice = liters > 0 ? cost / liters : 0;
+  const log = [...(state.fuelLog || [])]
+    .sort((a, b) => String(b.datetime || b.date).localeCompare(String(a.datetime || a.date)) || String(b.id).localeCompare(String(a.id)));
+  const confirmed = log.filter(fill => fill.status === 'confirmed');
+  const pending = log.filter(fill => fill.status === 'pending');
+  const matched = log.filter(fill => fill.status === 'matched');
+  const liters = sumField(confirmed, 'liters');
+  const cost = sumField(confirmed, 'cost');
 
   stats.innerHTML = [
-    statItem('Всего заправок', fmtNum(log.length)),
-    statItem('Всего литров', fmtLiters(liters), 'л'),
-    statItem('Общая стоимость', fmtMoney(cost)),
-    statItem('Средняя цена', avgPrice > 0 ? `${fmtMoney(avgPrice)}/л` : '—')
+    statItem('Заправок', fmtNum(log.length), 'всего'),
+    statItem('Учтено литров', fmtLiters(liters), 'л'),
+    statItem('Сумма учтённых', fmtMoney(cost)),
+    statItem('Проверить', String(pending.length + matched.length), pending.length ? 'не разобрано' : 'готово к сверке')
   ].join('');
 
   if (!log.length) {
     box.innerHTML = emptyState(
       'fuel', 'Заправок пока нет',
-      'Добавьте заправку — приложение посчитает среднюю цену литра и расход',
-      '<button class="btn btn-sm btn-primary" data-action="new-fuel">Добавить заправку</button>'
+      'Добавьте заправку вручную или импортируйте выгрузку топливных карт. Подтверждённые заправки попадут в отчёты.',
+      '<div class="page-actions" style="justify-content:center"><button class="btn btn-sm" data-fuel-template>Шаблон CSV</button><button class="btn btn-sm btn-primary" data-fuel-import>Импорт карт</button><button class="btn btn-sm" data-action="new-fuel">Добавить вручную</button></div>'
     );
     return;
   }
 
-  const recent = log.slice(0, 12);
-  const rows = recent.map(f => {
-    const price = num(f.liters) > 0 ? num(f.cost) / num(f.liters) : 0;
+  const recent = log.slice(0, 40);
+  const rows = recent.map(fill => {
+    const status = fuelStatusInfo(fill.status);
+    const driver = fill.driverName || state.drivers.find(item => item.id === fill.driverId)?.name || '—';
+    const carName = fill.carName || state.cars.find(item => item.id === fill.carId)?.name || '—';
+    const price = num(fill.liters) > 0 ? num(fill.cost) / num(fill.liters) : 0;
+    const diff = fill.glonassLiters === null || fill.glonassLiters === undefined ? null : num(fill.liters) - num(fill.glonassLiters);
+    const diffClass = diff === null ? '' : (Math.abs(diff) <= 1.5 ? 'ok' : 'bad');
+    const confirmButton = fill.status === 'matched'
+      ? `<button class="icon-btn sm" data-fuel-confirm="${esc(fill.id)}" title="Подтвердить" aria-label="Подтвердить">${icon('check')}</button>`
+      : '';
     return `<tr>
-      <td>${fmtDate(f.date)}</td>
-      <td>${esc(f.carName || state.cars.find(c => c.id === f.carId)?.name || '—')}</td>
-      <td class="num">${fmtLiters(f.liters)} л</td>
-      <td class="num">${fmtMoney(f.cost)}</td>
-      <td class="num">${price > 0 ? `${fmtMoney(price)}/л` : '—'}</td>
-      <td class="num">${fmtNum(f.odometer)} км</td>
-      <td class="num"><button class="icon-btn sm danger" data-del-fuel="${esc(f.id)}" title="Удалить" aria-label="Удалить заправку">${icon('trash')}</button></td>
+      <td>${fmtDateTime(fill.datetime || fill.date)}<span class="part-sub">${fill.source === 'card' ? 'карта' : 'вручную'}</span></td>
+      <td>${esc(carName)}</td>
+      <td>${esc(driver)}</td>
+      <td>${esc(fill.card || '—')}</td>
+      <td class="num">${fmtLiters(fill.liters)} л<span class="part-sub">${price > 0 ? `${fmtMoney(price)}/л` : ''}</span></td>
+      <td class="num">${fmtMoney(fill.cost)}</td>
+      <td class="num">${fill.glonassLiters === null || fill.glonassLiters === undefined ? '—' : `${fmtLiters(fill.glonassLiters)} л${diff !== null ? `<span class="fuel-diff ${diffClass}"> · Δ ${diff > 0 ? '+' : ''}${fmtLiters(diff)}</span>` : ''}`}</td>
+      <td><span class="badge ${status.tone}">${esc(status.label)}</span></td>
+      <td class="num"><div class="fuel-journal-actions">
+        ${confirmButton}
+        <button class="icon-btn sm" data-fuel-match="${esc(fill.id)}" title="Разобрать" aria-label="Разобрать">${icon('edit')}</button>
+        <button class="icon-btn sm danger" data-del-fuel="${esc(fill.id)}" title="Удалить" aria-label="Удалить заправку">${icon('trash')}</button>
+      </div></td>
     </tr>`;
   }).join('');
 
-  const cards = recent.map(f => {
-    const price = num(f.liters) > 0 ? num(f.cost) / num(f.liters) : 0;
+  const cards = recent.map(fill => {
+    const status = fuelStatusInfo(fill.status);
+    const driver = fill.driverName || state.drivers.find(item => item.id === fill.driverId)?.name || '—';
+    const carName = fill.carName || state.cars.find(item => item.id === fill.carId)?.name || '—';
+    const diff = fill.glonassLiters === null || fill.glonassLiters === undefined ? null : num(fill.liters) - num(fill.glonassLiters);
+    const diffClass = diff === null ? '' : (Math.abs(diff) <= 1.5 ? 'ok' : 'bad');
     return `<div class="fuel-card">
       <div class="fuel-card-main">
-        <strong>${esc(f.carName || state.cars.find(c => c.id === f.carId)?.name || '—')}</strong>
-        <span>${fmtDate(f.date)} · ${fmtLiters(f.liters)} л${price > 0 ? ` · ${fmtMoney(price)}/л` : ''}</span>
+        <strong>${esc(carName)} · ${esc(driver)}</strong>
+        <span>${fmtDateTime(fill.datetime || fill.date)} · ${fmtLiters(fill.liters)} л${fill.card ? ` · ${esc(fill.card)}` : ''}</span>
+        ${diff !== null ? `<span class="fuel-diff ${diffClass}">ГЛОНАСС ${fmtLiters(fill.glonassLiters)} л · Δ ${diff > 0 ? '+' : ''}${fmtLiters(diff)} л</span>` : ''}
+        <div class="fuel-mobile-actions">
+          <span class="badge ${status.tone}">${esc(status.label)}</span>
+          ${fill.status === 'matched' ? `<button class="btn btn-sm btn-ghost" data-fuel-confirm="${esc(fill.id)}">Подтвердить</button>` : ''}
+          <button class="btn btn-sm btn-ghost" data-fuel-match="${esc(fill.id)}">Разобрать</button>
+        </div>
       </div>
-      <div class="fuel-card-end"><b>${fmtMoney(f.cost)}</b><span>${fmtNum(f.odometer)} км</span></div>
-      <button class="icon-btn sm danger" data-del-fuel="${esc(f.id)}" title="Удалить" aria-label="Удалить заправку">${icon('trash')}</button>
+      <div class="fuel-card-end"><b>${fmtMoney(fill.cost)}</b><span>${fill.source === 'card' ? 'карта' : 'вручную'}</span></div>
+      <button class="icon-btn sm danger" data-del-fuel="${esc(fill.id)}" title="Удалить" aria-label="Удалить заправку">${icon('trash')}</button>
     </div>`;
   }).join('');
 
-  box.innerHTML = `<div class="table-wrap fuel-table-wrap">
+  box.innerHTML = `<div class="fuel-journal-actions" style="margin-bottom:10px">
+      ${matched.length ? `<button class="btn btn-sm" data-fuel-confirm-all>Подтвердить готовые (${matched.length})</button>` : ''}
+    </div>
+    <div class="table-wrap fuel-table-wrap">
     <table class="data-table">
-      <thead><tr><th>Дата</th><th>Машина</th><th class="num">Объём</th><th class="num">Стоимость</th><th class="num">Цена</th><th class="num">Пробег</th><th></th></tr></thead>
+      <thead><tr><th>Дата</th><th>Машина</th><th>Водитель</th><th>Карта</th><th class="num">Объём</th><th class="num">Сумма</th><th class="num">ГЛОНАСС</th><th>Статус</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>
   <div class="fuel-cards">${cards}</div>
-  <div class="info-item" style="margin-top:10px">${icon('info')}<span>Показаны последние 12 заправок. Стоимость заправок справочная и не дублируется в расходах рейсов.</span></div>`;
+  <div class="info-item" style="margin-top:10px">${icon('info')}<span>Показаны последние 40 заправок. Импорт с карты не меняет остаток в баке — его ведёт ГЛОНАСС. В отчёты попадают только заправки со статусом «Учтено».</span></div>`;
 }
 
 function toggleCompactCard(card) {
@@ -5240,7 +5433,7 @@ function reportToRecords(from, to) {
 }
 
 function reportFuelRecords(from, to) {
-  return (state.fuelLog || []).filter(fill => inRange(fill, from, to)
+  return confirmedFuelLog().filter(fill => inRange(fill, from, to)
     && (!reportFilters.carId || fill.carId === reportFilters.carId));
 }
 
@@ -5649,7 +5842,7 @@ function renderFuelReport(list, from, to) {
   if (!box) return;
   const tripLiters = sumField(list, 'liters');
   const tripCost = sumField(list, 'expense');
-  const fills = state.fuelLog.filter(f => inRange(f, from, to));
+  const fills = confirmedFuelLog().filter(f => inRange(f, from, to));
   const fillLiters = sumField(fills, 'liters');
   const fillCost = sumField(fills, 'cost');
   const avgFillPrice = fillLiters > 0 ? fillCost / fillLiters : 0;
@@ -7277,6 +7470,119 @@ function driverCarName(driver) {
   return state.cars.find(car => car.id === driver.carId)?.name || 'Не назначена';
 }
 
+function assignmentCovers(item, at) {
+  const point = normalizeDateTime(at) || nowLocalDateTime();
+  const from = normalizeDateTime(item.fromAt || item.from) || (item.from ? `${normalizeDate(item.from)}T00:00` : '');
+  const to = normalizeDateTime(item.toAt || item.to) || (item.to ? `${normalizeDate(item.to)}T23:59` : '');
+  return Boolean(from) && point >= from && (!to || point <= to);
+}
+
+function driverForCarAt(carId, at = null) {
+  if (!carId) return null;
+  const point = normalizeDateTime(at) || nowLocalDateTime();
+  const assigned = (state.drivers || []).find(driver => (driver.assignments || []).some(item => item.carId === carId && assignmentCovers(item, point)));
+  return assigned || (state.drivers || []).find(driver => driver.carId === carId) || null;
+}
+
+function carForDriverAt(driver, at = null) {
+  if (!driver) return null;
+  const point = normalizeDateTime(at) || nowLocalDateTime();
+  const assignment = (driver.assignments || []).find(item => assignmentCovers(item, point));
+  const carId = assignment?.carId || driver.carId;
+  return state.cars.find(car => car.id === carId) || null;
+}
+
+function closeDriverAssignments(driver, at) {
+  if (!driver) return;
+  const point = normalizeDateTime(at) || nowLocalDateTime();
+  (driver.assignments || []).forEach(item => {
+    if (!item.toAt && !item.to) {
+      item.toAt = point;
+      item.to = point.slice(0, 10);
+    }
+  });
+}
+
+function openTransferModal({ driverId = null, carId = null } = {}) {
+  if (!(state.drivers || []).length) {
+    showToast('Сначала добавьте водителя', 'info');
+    openDriverModal();
+    return;
+  }
+  const currentDriver = driverId
+    ? state.drivers.find(driver => driver.id === driverId)
+    : (carId ? driverForCarAt(carId) : state.drivers[0]);
+  const selectedCarId = carId || currentDriver?.carId || '';
+  $('#transferDriver').innerHTML = `<option value="">— выберите —</option>${(state.drivers || [])
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+    .map(driver => `<option value="${esc(driver.id)}">${esc(driver.name)}</option>`)
+    .join('')}`;
+  $('#transferCar').innerHTML = `<option value="">Без машины</option>${state.cars
+    .map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`)
+    .join('')}`;
+  $('#transferDriver').value = currentDriver?.id || (carId ? '' : state.drivers[0]?.id || '');
+  $('#transferCar').value = selectedCarId;
+  $('#transferAt').value = nowLocalDateTime();
+  $('#transferNote').value = '';
+  openModal('transferModal');
+}
+
+async function saveTransfer() {
+  if (!ensureLoaded()) return;
+  const driverId = $('#transferDriver').value;
+  const carId = $('#transferCar').value;
+  const at = normalizeDateTime($('#transferAt').value) || nowLocalDateTime();
+  const note = $('#transferNote').value.trim();
+  const driver = state.drivers.find(item => item.id === driverId);
+  if (!driver) {
+    showToast('Выберите водителя', 'error');
+    return;
+  }
+  const car = carId ? state.cars.find(item => item.id === carId) : null;
+  if (carId && !car) {
+    showToast('Машина не найдена', 'error');
+    return;
+  }
+  if (driver.carId === carId) {
+    showToast(carId ? 'Водитель уже на этой машине' : 'Водитель уже без машины', 'info');
+    closeModal('transferModal');
+    return;
+  }
+  const other = carId ? (state.drivers || []).find(item => item.id !== driver.id && item.carId === carId) : null;
+  if (other) {
+    const ok = await askConfirm({
+      title: 'Машина занята',
+      text: `На «${car?.name || 'машине'}» сейчас ${other.name}. Освободить его и пересадить ${driver.name}?`,
+      ok: 'Пересадить'
+    });
+    if (!ok) return;
+    closeDriverAssignments(other, at);
+    other.carId = '';
+    showToast(`${other.name} освобождён от «${car?.name || 'машины'}»`, 'info');
+  }
+  closeDriverAssignments(driver, at);
+  if (carId) {
+    driver.assignments = [...(driver.assignments || []), {
+      id: uid(),
+      carId,
+      carName: car?.name || '',
+      from: at.slice(0, 10),
+      fromAt: at,
+      to: '',
+      toAt: '',
+      note
+    }];
+    driver.carId = carId;
+  } else {
+    driver.carId = '';
+  }
+  saveNow();
+  closeModal('transferModal');
+  renderAll();
+  showToast(carId ? `${driver.name} пересажен на «${car?.name || 'машину'}»` : `${driver.name} снят с машины`);
+}
+
 function driverLicenseStatus(driver) {
   const license = normalizeDriverLicense(driver?.license);
   const hasDoc = Boolean(license.number || license.issuedAt || license.expiresAt || license.front || license.back);
@@ -7550,7 +7856,6 @@ function renderDriversList() {
     return;
   }
   const month = $('#driverMonth')?.value || currentMonthKey();
-  const carsOptions = `<option value="">Не назначена</option>${state.cars.map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('')}`;
   box.innerHTML = `<div class="driver-grid">${(state.drivers || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(driver => {
     const status = driverStatusInfo(driver.status);
     const pay = calculateDriverPay(driver, month);
@@ -7581,7 +7886,7 @@ function renderDriversList() {
       </div>
       ${docs.length ? `<div class="driver-doc-thumbs">${docs.map(doc => `<img src="${esc(doc.url || doc.data)}" alt="Документ водителя ${esc(driver.name)}" loading="lazy">`).join('')}</div>` : ''}
       <div class="driver-actions">
-        <select class="input" data-driver-assign="${esc(driver.id)}" aria-label="Перевести на машину">${carsOptions}</select>
+        <button class="btn btn-sm btn-ghost" data-transfer-driver="${esc(driver.id)}">${icon('route', 'icon-sm')} Пересадить</button>
         <button class="btn btn-sm btn-ghost" data-edit-driver="${esc(driver.id)}">Настроить</button>
       </div>
     </div>`;
@@ -7640,7 +7945,7 @@ function renderDriverHistory(driver) {
   const box = $('#driverHistory');
   const wrap = $('#driverHistoryWrap');
   if (!box || !wrap) return;
-  const history = (driver?.assignments || []).slice().sort((a, b) => String(b.from).localeCompare(String(a.from)));
+  const history = (driver?.assignments || []).slice().sort((a, b) => String(b.fromAt || b.from).localeCompare(String(a.fromAt || a.from)));
   if (!history.length) {
     wrap.hidden = true;
     box.innerHTML = '';
@@ -7648,8 +7953,8 @@ function renderDriverHistory(driver) {
   }
   wrap.hidden = false;
   box.innerHTML = history.map(item => `<div class="driver-history-row">
-    <span>${esc(item.carName || state.cars.find(car => car.id === item.carId)?.name || 'Машина')}</span>
-    <b>${fmtDate(item.from)} — ${item.to ? fmtDate(item.to) : 'сейчас'}</b>
+    <span>${esc(item.carName || state.cars.find(car => car.id === item.carId)?.name || 'Машина')}${item.note ? `<br><small>${esc(item.note)}</small>` : ''}</span>
+    <b>${fmtAssignmentTime(item.fromAt || item.from)} — ${item.toAt || item.to ? fmtAssignmentTime(item.toAt || item.to) : 'сейчас'}</b>
   </div>`).join('');
 }
 
@@ -7695,6 +8000,7 @@ function openDriverModal(id = null, options = {}) {
   $('#driverPayType').value = driver?.payType || 'percent_income';
   $('#driverRate').value = driver ? num(driver.rate) : 30;
   $('#driverNote').value = driver?.note || '';
+  $('#driverFuelCards').value = (driver?.fuelCards || []).join(', ');
   $('#driverCar').innerHTML = `<option value="">Не назначена</option>${state.cars.map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('')}`;
   $('#driverCar').value = driver?.carId || '';
   const currentAssignment = (driver?.assignments || []).find(item => !item.to);
@@ -7746,12 +8052,20 @@ async function saveDriverInner() {
   const newCarId = $('#driverCar').value;
   const car = state.cars.find(item => item.id === newCarId);
   const since = $('#driverSince').value || todayISO();
+  const sinceAt = normalizeDateTime(`${since}T${since === todayISO() ? nowTimeHM() : '00:00'}`);
+  if (newCarId && newCarId !== oldCarId) {
+    const other = (state.drivers || []).find(item => item.id !== id && item.carId === newCarId);
+    if (other) {
+      closeDriverAssignments(other, sinceAt);
+      other.carId = '';
+    }
+  }
   const assignments = (existing?.assignments || []).slice();
-  if (newCarId !== oldCarId || !assignments.some(item => !item.to)) {
-    const current = assignments.find(item => !item.to);
-    if (current) current.to = since;
+  if (newCarId !== oldCarId || !assignments.some(item => !item.toAt && !item.to)) {
+    const current = assignments.find(item => !item.toAt && !item.to);
+    if (current) { current.toAt = sinceAt; current.to = sinceAt.slice(0, 10); }
     if (newCarId) {
-      assignments.push({ id: uid(), carId: newCarId, carName: car?.name || '', from: since, to: '' });
+      assignments.push({ id: uid(), carId: newCarId, carName: car?.name || '', from: sinceAt.slice(0, 10), fromAt: sinceAt, to: '', toAt: '' });
     }
   }
   const license = normalizeDriverLicense(driverLicenseDraft || {});
@@ -7779,6 +8093,7 @@ async function saveDriverInner() {
     rate: Math.max(0, num($('#driverRate').value)),
     carId: newCarId,
     assignments,
+    fuelCards: $('#driverFuelCards').value.split(/[,;\n]+/).map(card => card.trim()).filter(Boolean),
     license,
     note: $('#driverNote').value.trim(),
     active: true
@@ -7824,19 +8139,7 @@ async function deleteDriver(id) {
 
 function assignDriverCar(driverId, carId) {
   if (!ensureLoaded()) return;
-  const driver = (state.drivers || []).find(item => item.id === driverId);
-  if (!driver || driver.carId === carId) return;
-  const car = state.cars.find(item => item.id === carId);
-  const today = todayISO();
-  const assignments = driver.assignments || [];
-  const current = assignments.find(item => !item.to);
-  if (current) current.to = today;
-  if (carId) assignments.push({ id: uid(), carId, carName: car?.name || '', from: today, to: '' });
-  driver.carId = carId;
-  driver.assignments = assignments;
-  saveNow();
-  renderAll();
-  showToast(car ? `${driver.name} переведён на «${car.name}»` : `${driver.name} снят с машины`, 'success');
+  openTransferModal({ driverId, carId });
 }
 
 function exportDriversCSV() {
@@ -8158,14 +8461,25 @@ function saveFuel() {
   const cost = Math.max(0, num($('#fuelCost').value));
   const odometer = Math.max(0, num($('#fuelOdo').value));
   const date = $('#fuelDate').value || todayISO();
+  const datetime = normalizeDateTime(`${date}T${nowTimeHM()}`);
+  const driver = driverForCarAt(carId, datetime);
+  const trip = findTripForFuel({ at: datetime, driverId: driver?.id, carId });
   state.fuelLog.push({
     id: uid(),
     carId,
     carName: car.name,
     date,
+    datetime,
+    driverId: driver?.id || '',
+    driverName: driver?.name || '',
     liters,
     cost,
-    odometer
+    odometer,
+    source: 'manual',
+    status: 'confirmed',
+    tripId: trip?.id || '',
+    glonassLiters: null,
+    affectsFuel: true
   });
   const fuelCapacity = carFuelCapacity(car);
   if (carFuelMode(car) === 'percent') {
@@ -8194,6 +8508,228 @@ async function deleteFuel(id) {
   saveNow();
   renderAll();
   showToast('Заправка удалена');
+}
+
+function confirmedFuelLog() {
+  return (state.fuelLog || []).filter(fill => fill.status === 'confirmed');
+}
+
+function fuelStatusInfo(status) {
+  return FUEL_STATUSES[status] || FUEL_STATUSES.pending;
+}
+
+function findDriverByCard(card) {
+  const digits = String(card || '').replace(/\D/g, '');
+  if (!digits) return null;
+  return (state.drivers || []).find(driver => (driver.fuelCards || []).some(value => {
+    const known = String(value || '').replace(/\D/g, '');
+    return known && (known === digits || (known.length >= 4 && known.slice(-4) === digits.slice(-4)));
+  })) || null;
+}
+
+function findCarByText(value) {
+  const key = normKey(value);
+  if (!key) return null;
+  return state.cars.find(car => normKey(car.name) === key || normKey(carPlate(car)) === key)
+    || state.cars.find(car => normKey(car.name).includes(key) || normKey(carPlate(car)).includes(key))
+    || null;
+}
+
+function parseFuelDate(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  let match = text.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
+  if (match) return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  match = text.match(/(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{2,4})/);
+  if (match) {
+    const year = match[3].length === 2 ? `20${match[3]}` : match[3];
+    return `${year}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function parseFuelTime(value) {
+  const match = String(value || '').match(/(\d{1,2}):(\d{2})/);
+  if (!match) return '';
+  const hours = Math.min(23, Math.max(0, Number(match[1])));
+  return `${String(hours).padStart(2, '0')}:${match[2]}`;
+}
+
+function parseFuelDateTime(datetime, date, time) {
+  const source = String(datetime || '').trim();
+  const day = parseFuelDate(source || date);
+  if (!day) return '';
+  return normalizeDateTime(`${day}T${parseFuelTime(source || time) || '12:00'}`);
+}
+
+function fuelCsvHeaderMap(header) {
+  const normalized = header.map(value => String(value || '').toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''));
+  const result = {};
+  Object.entries(FUEL_CSV_FIELDS).forEach(([field, aliases]) => {
+    const index = normalized.findIndex(value => aliases.includes(value));
+    if (index >= 0) result[field] = index;
+  });
+  return result;
+}
+
+function findTripForFuel({ at, driverId, carId }) {
+  const day = normalizeDate(at);
+  const candidates = (state.trips || []).filter(trip => trip.date === day
+    && (!carId || trip.carId === carId)
+    && (!driverId || trip.driverId === driverId || (!trip.driverId && normKey(trip.driver) === normKey(state.drivers.find(d => d.id === driverId)?.name))));
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+async function importFuelCSV(file) {
+  try {
+    const rows = parseDelimited(await file.text());
+    if (rows.length < 2) throw new Error('в файле нет строк с данными');
+    const map = fuelCsvHeaderMap(rows[0]);
+    if (map.liters === undefined) throw new Error('не найдена колонка «Литры»');
+    const value = (row, field) => map[field] === undefined ? '' : String(row[map[field]] || '').trim();
+    let added = 0;
+    let duplicates = 0;
+    let skipped = 0;
+    for (let index = 1; index < rows.length; index++) {
+      const row = rows[index];
+      const at = parseFuelDateTime(value(row, 'datetime'), value(row, 'date'), value(row, 'time'));
+      const liters = num(value(row, 'liters'));
+      if (!at || liters <= 0) { skipped++; continue; }
+      const card = value(row, 'card');
+      const externalId = value(row, 'externalId');
+      const cost = Math.max(0, num(value(row, 'cost')));
+      const importKey = externalId || `${at}|${card}|${liters}|${cost}`;
+      if ((state.fuelLog || []).some(fill => fill.importKey === importKey || (externalId && fill.externalId === externalId))) {
+        duplicates++;
+        continue;
+      }
+      const driverText = value(row, 'driver');
+      let driver = findDriverByName(driverText) || (card ? findDriverByCard(card) : null);
+      let car = findCarByText(value(row, 'car'));
+      if (!driver && !driverText && car) driver = driverForCarAt(car.id, at);
+      if (!car && driver) car = carForDriverAt(driver, at);
+      const trip = findTripForFuel({ at, driverId: driver?.id, carId: car?.id });
+      const glonassText = value(row, 'glonass');
+      state.fuelLog.push({
+        id: uid(),
+        date: at.slice(0, 10),
+        datetime: at,
+        card,
+        driverId: driver?.id || '',
+        driverName: driver?.name || '',
+        carId: car?.id || '',
+        carName: car?.name || '',
+        liters,
+        cost,
+        station: value(row, 'station'),
+        odometer: Math.max(0, num(value(row, 'odometer'))),
+        glonassLiters: glonassText === '' ? null : Math.max(0, num(glonassText)),
+        source: 'card',
+        status: driver && car ? 'matched' : 'pending',
+        tripId: trip?.id || '',
+        externalId,
+        importKey,
+        note: value(row, 'note'),
+        affectsFuel: false
+      });
+      added++;
+    }
+    saveNow();
+    renderAll();
+    showToast(`Импорт: ${added} заправок${duplicates ? `, ${duplicates} дублей` : ''}${skipped ? `, ${skipped} пропущено` : ''}`, added ? 'success' : 'info');
+  } catch (error) {
+    showToast(`Не удалось импортировать: ${error?.message || 'ошибка файла'}`, 'error');
+  }
+}
+
+function downloadFuelTemplate() {
+  const rows = [['Дата', 'Время', 'Карта', 'Водитель', 'Машина', 'Литры', 'Сумма', 'АЗС', 'Пробег', 'ГЛОНАСС, л', 'Номер операции', 'Комментарий']];
+  downloadFile('shablon-zapravok.csv', toCSV(rows), 'text/csv;charset=utf-8;');
+  showToast('Шаблон заправок скачан');
+}
+
+function openFuelMatchModal(id) {
+  const row = (state.fuelLog || []).find(fill => fill.id === id);
+  if (!row) return;
+  $('#fuelMatchId').value = row.id;
+  $('#fuelMatchSubtitle').textContent = `${fmtDateTime(row.datetime)} · ${fmtLiters(row.liters)} л · ${row.card || 'карта не указана'}`;
+  $('#fuelMatchDriver').innerHTML = `<option value="">Не выбран</option>${(state.drivers || [])
+    .slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+    .map(driver => `<option value="${esc(driver.id)}">${esc(driver.name)}</option>`).join('')}`;
+  $('#fuelMatchCar').innerHTML = `<option value="">Не выбрана</option>${state.cars
+    .map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('')}`;
+  const trips = (state.trips || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 80);
+  $('#fuelMatchTrip').innerHTML = `<option value="">Без рейса</option>${trips
+    .map(trip => `<option value="${esc(trip.id)}">${fmtDate(trip.date)} · ${esc(trip.route || 'без маршрута')} · ${esc(trip.carName || '')}</option>`).join('')}`;
+  $('#fuelMatchDriver').value = row.driverId || '';
+  $('#fuelMatchCar').value = row.carId || '';
+  $('#fuelMatchTrip').value = row.tripId || '';
+  $('#fuelMatchStatus').value = row.status || 'pending';
+  $('#fuelMatchGlonass').value = row.glonassLiters === null || row.glonassLiters === undefined ? '' : row.glonassLiters;
+  $('#fuelMatchNote').value = row.note || '';
+  openModal('fuelMatchModal');
+}
+
+function saveFuelMatch() {
+  if (!ensureLoaded()) return;
+  const row = (state.fuelLog || []).find(fill => fill.id === $('#fuelMatchId').value);
+  if (!row) return;
+  const trip = state.trips.find(item => item.id === $('#fuelMatchTrip').value) || null;
+  const driver = state.drivers.find(item => item.id === $('#fuelMatchDriver').value)
+    || (trip?.driverId ? state.drivers.find(item => item.id === trip.driverId) : null)
+    || null;
+  const car = state.cars.find(item => item.id === $('#fuelMatchCar').value)
+    || (trip?.carId ? state.cars.find(item => item.id === trip.carId) : null)
+    || null;
+  const selectedStatus = $('#fuelMatchStatus').value;
+  const status = selectedStatus === 'pending' && driver && car ? 'matched' : selectedStatus;
+  if (status === 'confirmed' && (!driver || !car)) {
+    showToast('Для подтверждения укажите водителя и машину', 'error');
+    return;
+  }
+  row.driverId = driver?.id || '';
+  row.driverName = driver?.name || '';
+  row.carId = car?.id || '';
+  row.carName = car?.name || '';
+  row.tripId = trip?.id || '';
+  row.status = FUEL_STATUSES[status] ? status : (driver && car ? 'matched' : 'pending');
+  const glonass = $('#fuelMatchGlonass').value.trim();
+  row.glonassLiters = glonass === '' ? null : Math.max(0, num(glonass));
+  row.note = $('#fuelMatchNote').value.trim();
+  if (driver && row.card) {
+    driver.fuelCards = [...new Set([...(driver.fuelCards || []), row.card])];
+  }
+  saveNow();
+  closeModal('fuelMatchModal');
+  renderAll();
+  showToast('Заправка обновлена');
+}
+
+function confirmFuel(id) {
+  const row = (state.fuelLog || []).find(fill => fill.id === id);
+  if (!row) return;
+  if (!row.driverId || !row.carId) {
+    openFuelMatchModal(id);
+    return;
+  }
+  row.status = 'confirmed';
+  saveNow();
+  renderAll();
+  showToast('Заправка подтверждена');
+}
+
+function confirmMatchedFuel() {
+  let count = 0;
+  (state.fuelLog || []).forEach(row => {
+    if (row.status === 'matched' && row.driverId && row.carId) {
+      row.status = 'confirmed';
+      count++;
+    }
+  });
+  if (!count) { showToast('Нет готовых заправок для подтверждения', 'info'); return; }
+  saveNow();
+  renderAll();
+  showToast(`Подтверждено заправок: ${count}`);
 }
 
 /* ============================================================
@@ -9798,6 +10334,20 @@ function bindEvents() {
       return;
     }
 
+    const transferDriver = event.target.closest('[data-transfer-driver]');
+    if (transferDriver) { openTransferModal({ driverId: transferDriver.dataset.transferDriver }); return; }
+    const transferCar = event.target.closest('[data-transfer-car]');
+    if (transferCar) { openTransferModal({ carId: transferCar.dataset.transferCar }); return; }
+    const fuelImport = event.target.closest('[data-fuel-import]');
+    if (fuelImport) { $('#fuelImportFile')?.click(); return; }
+    const fuelTemplate = event.target.closest('[data-fuel-template]');
+    if (fuelTemplate) { downloadFuelTemplate(); return; }
+    const fuelMatch = event.target.closest('[data-fuel-match]');
+    if (fuelMatch) { openFuelMatchModal(fuelMatch.dataset.fuelMatch); return; }
+    const fuelConfirm = event.target.closest('[data-fuel-confirm]');
+    if (fuelConfirm) { confirmFuel(fuelConfirm.dataset.fuelConfirm); return; }
+    const fuelConfirmAll = event.target.closest('[data-fuel-confirm-all]');
+    if (fuelConfirmAll) { confirmMatchedFuel(); return; }
     const delFuel = event.target.closest('[data-del-fuel]');
     if (delFuel) { await deleteFuel(delFuel.dataset.delFuel); return; }
     const delTrip = event.target.closest('[data-del-trip]');
@@ -10101,6 +10651,13 @@ function bindEvents() {
     openToModal(null, { carId: toHistoryCarId });
   });
   $('#tripSave')?.addEventListener('click', saveTrip);
+  $('#transferSave')?.addEventListener('click', saveTransfer);
+  $('#fuelMatchSave')?.addEventListener('click', saveFuelMatch);
+  $('#fuelImportFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) await importFuelCSV(file);
+  });
   $('#fuelSave')?.addEventListener('click', saveFuel);
   $('#orgSave')?.addEventListener('click', saveOrg);
   $('#companySave')?.addEventListener('click', saveCompany);
