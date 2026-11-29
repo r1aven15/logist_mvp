@@ -210,7 +210,7 @@ def build_manifest(zip_name: str | None, files: list[Path]) -> dict:
             "github": "https://github.com/r1aven15/logist_mvp",
             "branch": "https://github.com/r1aven15/logist_mvp/tree/openhands/restore-2026-11-25",
             "preview_app": "https://r1aven15.github.io/logist_mvp/app.html",
-            "apk": "https://r1aven15.github.io/logist_mvp/autopark-control-v2.4.apk",
+            "apk": "https://r1aven15.github.io/logist_mvp/autopark-control-v3.0.apk",
             "apk_icon": "https://r1aven15.github.io/logist_mvp/icon-v2.4.png",
             "preview_demo": "https://r1aven15.github.io/logist_mvp/demo-krsk.html",
             "preview_offer": "https://r1aven15.github.io/logist_mvp/offer-krsk.html",
@@ -323,7 +323,7 @@ def send_email(zip_path: Path | None, manifest: dict, recipient: str, full: bool
 - ГЛОНАСС: ручной синк выполнен 28.11.2026 в 13:37 UTC. 750 (о750тс124) — 157,78 км за сегодня; 840 (у840уа124) — 0,01 км; машины 850 в списке ГЛОНАСС нет.
 - Автоматический GitHub-cron для glonass-sync не срабатывает; нужен внешний cron/Render или Firebase Blaze. Пока данные обновляются ручным запуском.
 - Приложение: v24, мобильные карточки и номер машины исправлены.
-- APK: v2.4 с новой иконкой; старые APK не удалены; вход через APK теперь идёт на живой сайт, поэтому Referer для Firebase корректный.
+- APK: v3.0 с локальным агентом; старые APK не удалены; вход через APK идёт на живой сайт, поэтому Referer для Firebase корректный.
 - VK: 3 контентных поста + смена фото; MAX: 11 сообщений. Публикации живые.
 - Логин для всех: laurent2015@bk.ru; пароль не менялся.
 

@@ -1624,6 +1624,7 @@ body.auth-locked{overflow:hidden}
             <div class="info-list" style="margin-bottom:14px">
               <div class="info-item"><svg class="icon"><use href="#i-check"/></svg><span id="storageInfo"><b>Автосохранение</b> в Firebase + локальная копия на устройстве. Резервные копии создаются автоматически.</span></div>
               <div class="info-item"><svg class="icon"><use href="#i-info"/></svg><span>Перед крупными изменениями скачайте JSON-копию.</span></div>
+              <div class="info-item"><svg class="icon"><use href="#i-check"/></svg><span><b>Локальный агент:</b> хранит копию на телефоне, ставит изменения в очередь и повторяет отправку при появлении связи. Токены не нужны.</span></div>
             </div>
             <div class="page-actions">
               <button class="btn" data-export="json"><svg class="icon icon-sm"><use href="#i-download"/></svg> Скачать JSON</button>
@@ -1633,6 +1634,7 @@ body.auth-locked{overflow:hidden}
               <button class="btn" data-export="cars"><svg class="icon icon-sm"><use href="#i-file"/></svg> Машины CSV</button>
               <button class="btn" data-export="summary"><svg class="icon icon-sm"><use href="#i-file"/></svg> Сводка CSV</button>
               <button class="btn" id="backupNowBtn"><svg class="icon icon-sm"><use href="#i-database"/></svg> Создать резервную копию</button>
+              <button class="btn" id="localBackupBtn"><svg class="icon icon-sm"><use href="#i-download"/></svg> Скачать локальную копию</button>
               <button class="btn" id="restoreBackupBtn"><svg class="icon icon-sm"><use href="#i-refresh"/></svg> Восстановить последнюю</button>
             </div>
           </section>
@@ -2225,11 +2227,13 @@ const LOCAL_CACHE_KEY = "autopark_cloud_cache_v1";
 const LOCAL_DAY_PREFIX = "autopark_cloud_day_";
 const LAST_CLOUD_BACKUP_KEY = "autopark_last_cloud_backup";
 const LAST_DEVICE_BACKUP_KEY = "autopark_last_device_backup";
+const PENDING_SAVE_KEY = "autopark_pending_save_v1";
 const CLOUD_BACKUP_INTERVAL = 6 * 60 * 60 * 1000;
 const CLOUD_BACKUP_LIMIT = 28;
 let cloudReady = false;
 let usingLocalCache = false;
 let backupInFlight = false;
+let flushInFlight = false;
 let cloudStarted = false;
 let currentUser = null;
 
@@ -3343,6 +3347,54 @@ function readLocalCache() {
   }
 }
 
+function readPendingSave() {
+  try {
+    const raw = localStorage.getItem(PENDING_SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.state && Array.isArray(parsed.state.cars) ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writePendingSave(reason = 'pending') {
+  try {
+    localStorage.setItem(PENDING_SAVE_KEY, JSON.stringify({
+      savedAt: new Date().toISOString(),
+      reason,
+      state
+    }));
+  } catch (error) {
+    console.warn('Pending save failed:', error);
+  }
+}
+
+function clearPendingSave() {
+  try { localStorage.removeItem(PENDING_SAVE_KEY); } catch (error) {}
+}
+
+async function flushPendingSave() {
+  if (DEMO || !cloudReady || flushInFlight) return false;
+  const pending = readPendingSave();
+  if (!pending) return true;
+  flushInFlight = true;
+  try {
+    await setDoc(DOC_REF, pending.state);
+    clearPendingSave();
+    cacheState('save');
+    setSync('saved');
+    showToast('Локальные изменения отправлены в облако', 'success');
+    return true;
+  } catch (error) {
+    setSync('pending');
+    console.warn('Pending save flush failed:', error);
+    return false;
+  } finally {
+    flushInFlight = false;
+  }
+}
+
 function applyCachedState(reason = "cache") {
   const cached = readLocalCache();
   if (!cached) return false;
@@ -3357,19 +3409,41 @@ function applyCachedState(reason = "cache") {
   return true;
 }
 
+function exportLocalCopy({ silent = false } = {}) {
+  if (!isLoaded || DEMO) return false;
+  cacheState('local-export');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const filename = `autopark-local-${stamp}.json`;
+  const payload = JSON.stringify({
+    savedAt: new Date().toISOString(),
+    reason: 'local-export',
+    appVersion: '3.0',
+    state
+  }, null, 2);
+  let saved = false;
+  try {
+    if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') {
+      window.AndroidApp.saveFile(filename, payload, 'application/json');
+      saved = true;
+    } else if (!silent) {
+      downloadFile(filename, payload, 'application/json');
+      saved = true;
+    }
+    if (saved) localStorage.setItem(LAST_DEVICE_BACKUP_KEY, String(Date.now()));
+  } catch (error) {
+    console.warn('Local backup failed:', error);
+  }
+  return saved;
+}
+
 function maybeDeviceBackup() {
-  if (!window.AndroidApp || typeof window.AndroidApp.saveFile !== "function") return;
+  if (!window.AndroidApp || typeof window.AndroidApp.saveFile !== 'function') return;
   try {
     const last = Number(localStorage.getItem(LAST_DEVICE_BACKUP_KEY) || 0);
     if (Date.now() - last < 24 * 60 * 60 * 1000) return;
-    window.AndroidApp.saveFile(
-      `autopark-auto-${todayISO()}.json`,
-      JSON.stringify(state, null, 2),
-      "application/json"
-    );
-    localStorage.setItem(LAST_DEVICE_BACKUP_KEY, String(Date.now()));
+    exportLocalCopy({ silent: true });
   } catch (error) {
-    console.warn("Device backup failed:", error);
+    console.warn('Device backup failed:', error);
   }
 }
 
@@ -3422,17 +3496,23 @@ async function saveState() {
   }
   if (!cloudReady) {
     cacheState("local-only");
-    setSync("cached");
+    writePendingSave("cloud-not-ready");
+    maybeDeviceBackup();
+    setSync("pending");
     return;
   }
   cacheState("pending-save");
   try {
     await setDoc(DOC_REF, state);
+    clearPendingSave();
     cacheState("save");
     maybeDeviceBackup();
     await maybeCreateCloudBackup("auto");
   } catch (e) {
     cacheState("save-error");
+    writePendingSave("save-error");
+    maybeDeviceBackup();
+    setSync("pending");
     console.error(e);
     throw e;
   }
@@ -3445,6 +3525,7 @@ function setSync(mode) {
     saved: 'Синхронизировано',
     demo: 'Демо-режим',
     cached: 'Локальная копия',
+    pending: 'Ждёт отправки',
     error: 'Ошибка синхронизации'
   };
   $$('[data-sync]').forEach(el => {
@@ -3463,8 +3544,8 @@ function queueSave() {
       await saveState();
       setSync(DEMO ? 'demo' : (cloudReady ? 'saved' : 'cached'));
     } catch (e) {
-      setSync('error');
-      showToast(`Не удалось сохранить: ${e.message}`, 'error');
+      setSync(readPendingSave() ? 'pending' : 'error');
+      showToast('Нет связи с облаком — изменения сохранены на телефоне', 'info');
     }
   }, 220);
 }
@@ -3477,8 +3558,8 @@ async function saveNow() {
     await saveState();
     setSync(DEMO ? 'demo' : (cloudReady ? 'saved' : 'cached'));
   } catch (e) {
-    setSync('error');
-    showToast(`Не удалось сохранить: ${e.message}`, 'error');
+    setSync(readPendingSave() ? 'pending' : 'error');
+    showToast('Нет связи с облаком — изменения сохранены на телефоне', 'info');
   }
 }
 
@@ -3496,7 +3577,14 @@ function startCloud(user) {
   onSnapshot(DOC_REF, (docSnap) => {
     cloudReady = true;
     usingLocalCache = false;
-    if (docSnap.exists()) {
+    const pending = readPendingSave();
+    if (pending?.state) {
+      state = { ...state, ...pending.state };
+      usingLocalCache = true;
+      cacheState("pending-cloud");
+      setSync("pending");
+      void flushPendingSave();
+    } else if (docSnap.exists()) {
       const data = docSnap.data();
       state = {
         ...state,
@@ -3516,7 +3604,7 @@ function startCloud(user) {
     applyTheme();
     applyViewMode();
     renderAll();
-    setSync('saved');
+    if (!pending?.state) setSync('saved');
     void maybeCreateCloudBackup('open');
   }, (error) => {
     if (applyCachedState('error')) {
@@ -8337,12 +8425,18 @@ function bindEvents() {
   $('#backupNowBtn')?.addEventListener('click', async () => {
     if (!isLoaded) return;
     cacheState('manual');
+    exportLocalCopy({ silent: true });
     if (!cloudReady) {
       showToast('Нет связи с облаком. Копия сохранена на устройстве.', 'info');
       return;
     }
     await maybeCreateCloudBackup('manual', true);
     showToast('Резервная копия создана в облаке и на устройстве', 'success');
+  });
+  $('#localBackupBtn')?.addEventListener('click', () => {
+    if (!isLoaded) return;
+    if (exportLocalCopy()) showToast('Локальная копия сохранена на телефон', 'success');
+    else showToast('Не удалось сохранить локальную копию', 'error');
   });
   $('#restoreBackupBtn')?.addEventListener('click', async () => {
     if (!isLoaded || !cloudReady) {
@@ -8633,6 +8727,16 @@ if (!DEMO) {
   setInterval(() => {
     if (isLoaded && cloudReady) void maybeCreateCloudBackup('interval');
   }, 15 * 60 * 1000);
+  setInterval(() => {
+    if (!document.hidden && readPendingSave()) void flushPendingSave();
+  }, 30 * 1000);
+  window.addEventListener('online', () => {
+    void flushPendingSave();
+    maybeDeviceBackup();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void flushPendingSave();
+  });
 }
 
 if (DEMO) {
