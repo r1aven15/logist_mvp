@@ -3548,7 +3548,7 @@ function queueSave() {
   saveTimer = setTimeout(async () => {
     try {
       await saveState();
-      setSync(DEMO ? 'demo' : (cloudReady ? 'saved' : 'cached'));
+      setSync(DEMO ? 'demo' : (readPendingSave() ? 'pending' : (cloudReady ? 'saved' : 'cached')));
     } catch (e) {
       setSync(readPendingSave() ? 'pending' : 'error');
       showToast('Нет связи с облаком — изменения сохранены на телефоне', 'info');
@@ -3563,7 +3563,7 @@ async function saveNow() {
   setSync(DEMO ? 'demo' : 'saving');
   try {
     await saveState();
-    setSync(DEMO ? 'demo' : (cloudReady ? 'saved' : 'cached'));
+    setSync(DEMO ? 'demo' : (readPendingSave() ? 'pending' : (cloudReady ? 'saved' : 'cached')));
   } catch (e) {
     setSync(readPendingSave() ? 'pending' : 'error');
     showToast('Нет связи с облаком — изменения сохранены на телефоне', 'info');
