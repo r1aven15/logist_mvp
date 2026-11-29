@@ -2529,6 +2529,8 @@ const CLOUD_BACKUP_LIMIT = 28;
 let cloudReady = false;
 let usingLocalCache = false;
 let backupInFlight = false;
+let saveInFlight = false;
+let localDirty = false;
 let cloudStarted = false;
 let currentUser = null;
 
@@ -4068,12 +4070,15 @@ async function saveState() {
   }
   if (!cloudReady) {
     cacheState("local-only");
+    localDirty = false;
     setSync("cached");
     return;
   }
   cacheState("pending-save");
+  saveInFlight = true;
   try {
     await setDoc(DOC_REF, state);
+    localDirty = false;
     cacheState("save");
     maybeDeviceBackup();
     await maybeCreateCloudBackup("auto");
@@ -4081,6 +4086,8 @@ async function saveState() {
     cacheState("save-error");
     console.error(e);
     throw e;
+  } finally {
+    saveInFlight = false;
   }
 }
 
@@ -4102,6 +4109,7 @@ function setSync(mode) {
 
 function queueSave() {
   if (!isLoaded) return;
+  localDirty = true;
   setSync(DEMO ? 'demo' : 'saving');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -4117,6 +4125,7 @@ function queueSave() {
 
 async function saveNow() {
   if (!isLoaded) return;
+  localDirty = true;
   clearTimeout(saveTimer);
   setSync(DEMO ? 'demo' : 'saving');
   try {
@@ -4143,6 +4152,11 @@ function startCloud(user) {
     cloudReady = true;
     usingLocalCache = false;
     if (docSnap.exists()) {
+      if (saveInFlight || localDirty) {
+        isLoaded = true;
+        setSync('saving');
+        return;
+      }
       const data = docSnap.data();
       state = {
         ...state,

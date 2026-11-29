@@ -2534,6 +2534,7 @@ let cloudReady = false;
 let usingLocalCache = false;
 let backupInFlight = false;
 let flushInFlight = false;
+let saveInFlight = false;
 let localDirty = false;
 let cloudStarted = false;
 let currentUser = null;
@@ -4023,7 +4024,7 @@ function clearPendingSave() {
 }
 
 async function flushPendingSave() {
-  if (DEMO || !cloudReady || flushInFlight) return false;
+  if (DEMO || !cloudReady || flushInFlight || saveInFlight) return false;
   const pending = readPendingSave();
   if (!pending) return true;
   flushInFlight = true;
@@ -4152,6 +4153,7 @@ async function saveState() {
     return;
   }
   cacheState("pending-save");
+  saveInFlight = true;
   try {
     await setDoc(DOC_REF, state);
     clearPendingSave();
@@ -4167,6 +4169,8 @@ async function saveState() {
     setSync("pending");
     console.error(e);
     throw e;
+  } finally {
+    saveInFlight = false;
   }
 }
 
@@ -4239,6 +4243,11 @@ function startCloud(user) {
       setSync("pending");
       void flushPendingSave();
     } else if (docSnap.exists()) {
+      if (saveInFlight || localDirty) {
+        isLoaded = true;
+        setSync('saving');
+        return;
+      }
       const data = docSnap.data();
       state = {
         ...state,
