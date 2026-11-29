@@ -2289,6 +2289,7 @@ body.auth-locked{overflow:hidden}
         <div class="field"><label for="contractorKpp">КПП</label><input class="input" id="contractorKpp" placeholder="246001001" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label for="contractorOgrn">ОГРН / ОГРНИП</label><input class="input" id="contractorOgrn" placeholder="1022400000000" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label for="contractorBank">Банк</label><input class="input" id="contractorBank" placeholder="ПАО Сбербанк" autocomplete="off"></div>
+        <div class="field"><label for="contractorBik">БИК</label><input class="input" id="contractorBik" placeholder="040407777" inputmode="numeric" maxlength="9" autocomplete="off"></div>
         <div class="field"><label for="contractorBankAccount">Расчётный счёт</label><input class="input" id="contractorBankAccount" placeholder="40702810000000000000" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label for="contractorContract">Договор</label><input class="input" id="contractorContract" placeholder="№ 12 от 01.01.2026" autocomplete="off"></div>
         <div class="field"><label for="contractorPaymentTermDays">Отсрочка, дней</label><input class="input" id="contractorPaymentTermDays" type="number" min="0" step="1" placeholder="14" inputmode="numeric"></div>
@@ -2995,6 +2996,7 @@ function normalizeContractor(item = {}, index = 0) {
     legalAddress: String(item.legalAddress || combineCityAddress(item.city, item.address)).trim(),
     actualAddress: String(item.actualAddress || combineCityAddress(item.city, item.address)).trim(),
     bank: String(item.bank || '').trim(),
+    bik: String(item.bik || '').replace(/\D/g, '').slice(0, 9),
     bankAccount: String(item.bankAccount || '').trim(),
     contract: String(item.contract || '').trim(),
     paymentTermDays: Math.max(0, num(item.paymentTermDays)),
@@ -3439,6 +3441,7 @@ function buildDemoState() {
   contractors[0].kpp = '246001001';
   contractors[0].ogrn = '1022400000001';
   contractors[0].bank = 'ПАО Сбербанк';
+  contractors[0].bik = '040407777';
   contractors[0].bankAccount = '40702810000000000001';
   contractors[0].contract = '№ 12 от 01.02.2026';
   contractors[0].paymentTermDays = 14;
@@ -3453,6 +3456,7 @@ function buildDemoState() {
   contractors[1].kpp = '246001001';
   contractors[1].ogrn = '1022400000002';
   contractors[1].bank = 'ПАО Сбербанк';
+  contractors[1].bik = '040407777';
   contractors[1].bankAccount = '40702810000000000002';
   contractors[1].contract = '№ 7 от 15.01.2026';
   contractors[1].paymentTermDays = 20;
@@ -3465,6 +3469,7 @@ function buildDemoState() {
   contractors[2].kpp = '246301001';
   contractors[2].ogrn = '3222400000003';
   contractors[2].bank = 'АО «Тинькофф Банк»';
+  contractors[2].bik = '044525974';
   contractors[2].bankAccount = '40802810000000000003';
   contractors[2].contract = 'Поставка № 4';
   contractors[2].paymentTermDays = 7;
@@ -8042,7 +8047,7 @@ function renderContractorList() {
     if (contractorFilters.debt === 'debt' && debt <= 0) return false;
     if (contractorFilters.debt === 'paid' && debt > 0) return false;
     if (q) {
-      const hay = [c.name, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.contract, c.bank, c.bankAccount, c.note, contractorTypeInfo(c.type).label,
+      const hay = [c.name, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.contract, c.bank, c.bik, c.bankAccount, c.note, contractorTypeInfo(c.type).label,
         ...(c.contacts || []).flatMap(item => [item.role, item.name, item.phone, item.email])]
         .join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -8172,6 +8177,7 @@ function openContractorModal(id = null, options = {}) {
   $('#contractorLegalAddress').value = contractor?.legalAddress || '';
   $('#contractorActualAddress').value = contractor?.actualAddress || '';
   $('#contractorBank').value = contractor?.bank || '';
+  $('#contractorBik').value = contractor?.bik || '';
   $('#contractorBankAccount').value = contractor?.bankAccount || '';
   $('#contractorContract').value = contractor?.contract || '';
   $('#contractorPaymentTermDays').value = contractor?.paymentTermDays || '';
@@ -8212,6 +8218,7 @@ function saveContractor() {
     legalAddress: $('#contractorLegalAddress').value.trim(),
     actualAddress: $('#contractorActualAddress').value.trim(),
     bank: $('#contractorBank').value.trim(),
+    bik: $('#contractorBik').value.replace(/\D/g, '').slice(0, 9),
     bankAccount: $('#contractorBankAccount').value.trim(),
     contract: $('#contractorContract').value.trim(),
     paymentTermDays: Math.max(0, num($('#contractorPaymentTermDays').value)),
@@ -8390,6 +8397,7 @@ const CONTRACTOR_CSV_FIELDS = {
   legalAddress: ['юридическийадрес', 'юрадрес', 'legaladdress', 'legal'],
   actualAddress: ['фактическийадрес', 'фактадрес', 'actualaddress', 'actual'],
   bank: ['банк', 'bank'],
+  bik: ['бик', 'bik', 'бикбанка'],
   bankAccount: ['расчетныйсчет', 'рс', 'bankaccount', 'счет'],
   contract: ['договор', 'contract'],
   paymentTermDays: ['отсрочка', 'отсрочкадней', 'paymenttermdays'],
@@ -8428,6 +8436,7 @@ function contractorImportPayload(row, map) {
     legalAddress: value('legalAddress') || combineCityAddress(value('city'), value('address')),
     actualAddress: value('actualAddress') || combineCityAddress(value('city'), value('address')),
     bank: value('bank'),
+    bik: value('bik'),
     bankAccount: value('bankAccount'),
     contract: value('contract'),
     paymentTermDays: Math.max(0, num(value('paymentTermDays'))),
@@ -8452,7 +8461,7 @@ async function importContractorCSV(file) {
         || normKey(c.name) === normKey(payload.name));
       if (existing) {
         let changed = false;
-        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'legalAddress', 'actualAddress', 'bank', 'bankAccount', 'contract', 'note'].forEach(field => {
+        ['inn', 'kpp', 'ogrn', 'contact', 'phone', 'email', 'website', 'legalAddress', 'actualAddress', 'bank', 'bik', 'bankAccount', 'contract', 'note'].forEach(field => {
           if (!existing[field] && payload[field]) { existing[field] = payload[field]; changed = true; }
         });
         if (!existing.paymentTermDays && payload.paymentTermDays) { existing.paymentTermDays = payload.paymentTermDays; changed = true; }
@@ -8553,8 +8562,8 @@ function exportContractorsCSV() {
     showToast('Нет контрагентов для экспорта', 'error');
     return;
   }
-  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Юридический адрес', 'Фактический адрес', 'Банк', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
-  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.bank, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
+  const rows = [['Название', 'Тип', 'ИНН', 'КПП', 'ОГРН', 'Контактное лицо', 'Телефон', 'Email', 'Сайт', 'Юридический адрес', 'Фактический адрес', 'Банк', 'БИК', 'Расчётный счёт', 'Договор', 'Отсрочка, дней', 'Комментарий']];
+  list.forEach(c => rows.push([c.name, contractorTypeInfo(c.type).label, c.inn, c.kpp, c.ogrn, c.contact, c.phone, c.email, c.website, c.legalAddress, c.actualAddress, c.bank, c.bik, c.bankAccount, c.contract, c.paymentTermDays, c.note]));
   downloadFile(`kontragenty-${todayISO()}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
   showToast(`Экспортировано: ${list.length} ${plural(list.length, ['контрагент', 'контрагента', 'контрагентов'])}`);
 }
