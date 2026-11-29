@@ -7528,6 +7528,20 @@ function openDriverModal(id = null, options = {}) {
 }
 
 async function saveDriver() {
+  const btn = $('#driverSave');
+  if (btn?.dataset.busy === '1') return;
+  if (btn) { btn.dataset.busy = '1'; btn.disabled = true; }
+  try {
+    await saveDriverInner();
+  } catch (error) {
+    console.error('Driver save error:', error);
+    showToast(`Не удалось сохранить водителя: ${error?.message || 'неизвестная ошибка'}`, 'error');
+  } finally {
+    if (btn) { delete btn.dataset.busy; btn.disabled = false; }
+  }
+}
+
+async function saveDriverInner() {
   if (!ensureLoaded()) return;
   const id = $('#driverEditId').value;
   const existing = id ? (state.drivers || []).find(item => item.id === id) : null;
@@ -7557,6 +7571,7 @@ async function saveDriver() {
   for (const side of ['front', 'back']) {
     const file = driverLicenseFiles[side];
     if (!file) continue;
+    if (license[side]?.data || license[side]?.url) continue;
     try {
       license[side] = await uploadDriverLicensePhoto(file, side);
     } catch (error) {
@@ -7585,7 +7600,7 @@ async function saveDriver() {
     state.drivers.push(driver);
     showToast('Водитель добавлен');
   }
-  state.trips.forEach(trip => {
+  (state.trips || []).forEach(trip => {
     if (trip.driverId === driver.id || (!trip.driverId && normKey(trip.driver) === normKey(oldName || name))) {
       trip.driverId = driver.id;
       trip.driver = name;
@@ -7593,7 +7608,7 @@ async function saveDriver() {
   });
   driverLicenseDraft = null;
   driverLicenseFiles = { front: null, back: null };
-  await saveNow();
+  saveNow();
   closeModal('driverModal');
   renderAll();
 }
@@ -9730,7 +9745,12 @@ function bindEvents() {
     if (!event.target.closest('#notifyPanel') && !event.target.closest('#notifyCheck')) closeNotifyPanel();
   });
   $('#carSave')?.addEventListener('click', saveCar);
-  $('#driverSave')?.addEventListener('click', saveDriver);
+  document.addEventListener('click', event => {
+    if (event.target.closest('#driverSave')) {
+      event.preventDefault();
+      saveDriver();
+    }
+  });
   $('#driverPayType')?.addEventListener('change', updateDriverPayFields);
   $('#driverStatus')?.addEventListener('change', updateDriverPayFields);
   $('#driverMonth')?.addEventListener('change', renderDrivers);
