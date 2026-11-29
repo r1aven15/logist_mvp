@@ -235,6 +235,10 @@
   .agent-list span{display:block;font-size:12px;line-height:1.35;color:rgba(10,14,11,.66)}
   .agent-shot{background:var(--ink);padding:7px;border:1px solid rgba(10,14,11,.25);box-shadow:13px 15px 0 rgba(10,14,11,.2);transform:rotate(-1.4deg)}
   .agent-shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+  .agent-download{display:flex;flex-wrap:wrap;align-items:center;gap:11px 15px;margin-top:24px}
+  .agent-download a{display:inline-flex;align-items:center;gap:9px;background:var(--ink);color:var(--lime);text-decoration:none;padding:12px 14px;font-size:12px;font-weight:800;border:1px solid var(--ink);transition:background .2s,color .2s,transform .2s}
+  .agent-download a:hover{background:var(--lime);color:var(--ink);transform:translateY(-2px)}
+  .agent-download>span{font-family:var(--mono);font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:rgba(10,14,11,.58)}
   .agent-foot{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;color:rgba(10,14,11,.6);font-family:var(--mono);font-size:8px;line-height:1.4;letter-spacing:.06em;text-transform:uppercase}
   .agent-foot span:before{content:"●";margin-right:6px;color:var(--ink)}
 
@@ -571,6 +575,7 @@
             <li><span class="n">03</span><div><b>Повтор при связи</b><span>Приложение возвращается в сеть — изменения уходят автоматически.</span></div></li>
             <li><span class="n">04</span><div><b>Без токенов</b><span>Никаких платных API для базового хранения и восстановления.</span></div></li>
           </ul>
+          <div class="agent-download"><a href="autopark-control-v3.0.apk" target="_blank" rel="noopener">Скачать APK 3.0 <span>↓</span></a><span>Android · ~190 КБ · та же подпись</span></div>
           <div class="agent-foot"><span>работает без интернета</span><span>Android 3.0</span><span>данные не покидают устройство без синка</span></div>
         </div>
         <figure class="agent-shot" data-reveal data-delay="1">
