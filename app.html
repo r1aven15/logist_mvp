@@ -1827,7 +1827,7 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="carFuel" id="carFuelLabel">Топливо в баке, л</label><input class="input" type="number" id="carFuel" min="0" step="0.1" inputmode="decimal"><span class="hint-text" id="carFuelHint" hidden>Обновляется из ГЛОНАСС</span></div>
     </div>
     <div class="grid-2" style="margin-top:12px">
-      <div class="field"><label for="carTank">Объём бака, л</label><input class="input" type="number" id="carTank" min="1" step="1" value="60" inputmode="numeric"></div>
+      <div class="field"><label for="carTank">Объём бака, л</label><input class="input" type="number" id="carTank" min="1" step="1" value="80" inputmode="numeric"><span class="hint-text">По умолчанию 80 л. Если изменить объём, литры в баке останутся прежними — поменяется только процент заполнения.</span></div>
       <div class="field"><label for="carNorm">Норма расхода, л/100 км</label><input class="input" type="number" id="carNorm" min="0" step="0.1" value="15" inputmode="decimal"><span class="hint-text">Для прогноза запаса хода и анализа ГСМ.</span></div>
     </div>
     <div class="field" style="margin-top:12px"><label for="carReserve">Резерв / несливаемый остаток, л</label><input class="input" type="number" id="carReserve" min="0" step="0.1" value="0" inputmode="decimal"><span class="hint-text">Если датчик показывает общий объём, укажите остаток, который не считается запасом хода.</span></div>
@@ -3214,7 +3214,7 @@ function normalizeState() {
     let kasko = normalizeKasko(car.kasko);
     const sts = normalizeSts(car.sts);
     const isFuelTestCar = String(car.id) === 'glonass_505725';
-    const resolvedTank = Math.max(1, isFuelTestCar && num(car.tank) < 70 ? 70 : (num(car.tank) || 60));
+    const resolvedTank = Math.max(1, num(car.tank) || 80);
     insurance.policy = insurance.policy || String(car.insuranceNumber || '').trim();
     insurance.company = insurance.company || String(car.insuranceCompany || '').trim();
     if (!insurance.cost && car.insuranceSum) insurance.cost = Math.max(0, num(car.insuranceSum));
@@ -3542,12 +3542,12 @@ function carFuelMode(car) {
 }
 
 function carFuelReserve(car) {
-  const tank = Math.max(1, num(car?.tank) || 60);
+  const tank = Math.max(1, num(car?.tank) || 80);
   return clamp(num(car?.fuelReserve), 0, Math.max(0, tank - 1));
 }
 
 function carFuelCapacity(car) {
-  return Math.max(1, Math.max(1, num(car?.tank) || 60) - carFuelReserve(car));
+  return Math.max(1, Math.max(1, num(car?.tank) || 80) - carFuelReserve(car));
 }
 
 function carFuel(car) {
@@ -4577,7 +4577,7 @@ function carCard(car, index) {
   const insurance = insuranceStatus(car);
   const kasko = kaskoStatus(car);
   const sts = stsStatus(car);
-  const tank = num(car.tank) || 60;
+  const tank = num(car.tank) || 80;
   const fuelPct = clamp(fuelPercent, 0, 100);
   const fuelClass = fuelPct <= 15 ? 'danger' : fuelPct <= 35 ? 'warn' : 'ok';
   const range = num(car.fuelNorm) > 0 ? (fuelLiters / num(car.fuelNorm)) * 100 : 0;
@@ -4934,7 +4934,7 @@ function collectNotifications() {
     }
 
     const fuel = carFuel(car);
-    const tank = num(car.tank) || 60;
+    const tank = num(car.tank) || 80;
     if (telemetry && hasNumber(telemetry.fuelLevel) && tank > 0 && fuel / tank <= 0.15) {
       items.push({
         kind: 'fuel', severity: 'warn', carId: car.id, carName: car.name,
@@ -5998,7 +5998,7 @@ function openCarModal(id = null) {
   $('#carFuelMode').value = car ? carFuelMode(car) : 'liters';
   $('#carFuelManual').checked = Boolean(car?.fuelManual);
   syncFuelModeInputs(car || null);
-  $('#carTank').value = car ? num(car.tank) : 60;
+  $('#carTank').value = car ? (num(car.tank) || 80) : 80;
   $('#carNorm').value = car ? num(car.fuelNorm) : 15;
   $('#carReserve').value = car ? num(car.fuelReserve) : 0;
   $('#carOdo').disabled = false;
@@ -6088,6 +6088,7 @@ function saveCar() {
     return;
   }
   const currentCar = id ? state.cars.find(c => c.id === id) : null;
+  const previousTank = num(currentCar?.tank);
   const docDataSize = [insurancePhotoDraft, stsPhotoDraft, kaskoPhotoDraft, insurancePdfDraft?.data, stsPdfDraft?.data, kaskoPdfDraft?.data]
     .filter(Boolean)
     .reduce((sum, value) => sum + String(value).length, 0);
@@ -6097,12 +6098,11 @@ function saveCar() {
   }
   const telemetry = currentCar ? glonassForCar(currentCar) : null;
   const odometerInput = Math.max(0, num($('#carOdo').value));
-  const odometerValue = odometerInput > 0 ? odometerInput : (currentCar ? carOdometer(currentCar) : 0);
+  let odometerValue = odometerInput > 0 ? odometerInput : (currentCar ? carOdometer(currentCar) : 0);
   if (telemetry && hasNumber(telemetry.odometer) && odometerValue <= 0) {
-    showToast('Введите реальный пробег по спидометру', 'error');
-    $('#carOdo').focus();
-    return;
+    odometerValue = Math.max(0, Number(telemetry.odometer));
   }
+  const tank = Math.max(1, num($('#carTank').value) || 80);
   const payload = {
     name,
     type: CAR_TYPES[$('#carType').value] ? $('#carType').value : 'van',
@@ -6126,7 +6126,7 @@ function saveCar() {
         : Math.max(0, num($('#carFuel').value)),
     fuelManual: $('#carFuelManual').checked,
     fuelSensorMode: $('#carFuelMode').value === 'percent' ? 'percent' : 'liters',
-    tank: Math.max(1, num($('#carTank').value) || 60),
+    tank,
     fuelReserve: Math.max(0, num($('#carReserve').value)),
     fuelNorm: Math.max(0, num($('#carNorm').value)),
     insuranceNumber: $('#insPolicy').value.trim(),
@@ -6174,7 +6174,13 @@ function saveCar() {
     applyManualOdometer(car, odometerValue, 'manual-edit');
     state.trips.forEach(t => { if (t.carId === id) t.carName = name; });
     state.fuelLog.forEach(f => { if (f.carId === id) f.carName = name; });
-    showToast(telemetry ? `Пробег ${fmtNum(odometerValue)} км сохранён — ГЛОНАСС прибавится сверху` : 'Машина обновлена');
+    const tankChanged = previousTank !== tank;
+    const fuelAfterLiters = payload.fuelSensorMode === 'percent'
+      ? (num(payload.fuelLevel) / 100) * tank
+      : num(payload.fuelLevel);
+    showToast(tankChanged
+      ? `Объём бака: ${tank} л. Топливо в баке осталось ${fmtLiters(fuelAfterLiters)} л.`
+      : (telemetry ? `Пробег ${fmtNum(odometerValue)} км сохранён — ГЛОНАСС прибавится сверху` : 'Машина обновлена'));
   } else {
     state.cars.push({ id: uid(), ...payload });
     showToast('Машина добавлена');
