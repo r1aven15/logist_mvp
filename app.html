@@ -3353,6 +3353,7 @@ function normalizeState() {
   if (state.counterparties) delete state.counterparties;
 
   state.cars = state.cars.map(car => {
+    const isFuelTestCar = String(car.id) === 'glonass_505725';
     let insurance = normalizeInsurance(car.insurance);
     let kasko = normalizeKasko(car.kasko);
     const sts = normalizeSts(car.sts);
