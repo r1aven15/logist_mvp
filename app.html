@@ -1141,6 +1141,7 @@ body.auth-locked{overflow:hidden}
       <button class="nav-item" data-tab="warehouse"><span class="nav-ico"><svg class="icon"><use href="#i-box"/></svg></span>Склад<span class="nav-badge" id="navWarehouseBadge" hidden>0</span></button>
       <button class="nav-item" data-tab="service"><span class="nav-ico"><svg class="icon"><use href="#i-wrench"/></svg></span>Сервис</button>
       <button class="nav-item" data-tab="drivers"><span class="nav-ico"><svg class="icon"><use href="#i-user"/></svg></span>Водители</button>
+      <button class="nav-item" data-tab="payroll"><span class="nav-ico"><svg class="icon"><use href="#i-wallet"/></svg></span>Зарплата</button>
       <button class="nav-item" data-tab="contractors"><span class="nav-ico"><svg class="icon"><use href="#i-building"/></svg></span>Контрагенты<span class="nav-badge" id="navContractorsBadge" hidden>0</span></button>
       <button class="nav-item" data-tab="trips"><span class="nav-ico"><svg class="icon"><use href="#i-route"/></svg></span>Рейсы<span class="nav-badge" id="navTripsBadge">0</span></button>
       <button class="nav-item" data-tab="reports"><span class="nav-ico"><svg class="icon"><use href="#i-chart"/></svg></span>Отчёты</button>
@@ -1354,6 +1355,7 @@ body.auth-locked{overflow:hidden}
             <p>Сотрудники, самозанятые, ИП и расчёт выплат</p>
           </div>
           <div class="page-actions">
+            <button class="btn" data-tab="payroll"><svg class="icon icon-sm"><use href="#i-wallet"/></svg> Зарплата</button>
             <button class="btn" data-export="drivers"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV</button>
             <button class="btn btn-primary" data-action="new-driver"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Водитель</button>
           </div>
@@ -1366,9 +1368,23 @@ body.auth-locked{overflow:hidden}
           </div>
           <div id="driversList"></div>
         </section>
+      </section>
+
+      <!-- ================= ЗАРПЛАТА ================= -->
+      <section class="view" data-view="payroll">
+        <div class="page-head">
+          <div>
+            <h1>Зарплата</h1>
+            <p>Начисления водителям по рейсам за выбранный месяц</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" data-tab="drivers"><svg class="icon icon-sm"><use href="#i-user"/></svg> Водители</button>
+            <button class="btn btn-primary" data-action="new-trip"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Новый рейс</button>
+          </div>
+        </div>
         <section class="card">
           <div class="card-head">
-            <div><h2>Расчёт выплат</h2><p>По рейсам за выбранный месяц</p></div>
+            <div><h2>Расчёт выплат</h2><p>Рейсы, доход и сумма к выплате</p></div>
             <div class="month-picker"><svg class="icon"><use href="#i-calendar"/></svg><input type="month" id="driverMonth" aria-label="Месяц расчёта"></div>
           </div>
           <div id="driverPayroll"></div>
@@ -1775,6 +1791,7 @@ body.auth-locked{overflow:hidden}
     <button data-tab="warehouse"><svg class="icon"><use href="#i-box"/></svg>Склад</button>
     <button data-tab="service"><svg class="icon"><use href="#i-wrench"/></svg>Сервис</button>
     <button data-tab="drivers"><svg class="icon"><use href="#i-user"/></svg>Водители</button>
+    <button data-tab="payroll"><svg class="icon"><use href="#i-wallet"/></svg>Зарплата</button>
     <button data-tab="contractors"><svg class="icon"><use href="#i-building"/></svg>Контрагенты</button>
     <button data-tab="trips"><svg class="icon"><use href="#i-route"/></svg>Рейсы</button>
     <button data-tab="reports"><svg class="icon"><use href="#i-chart"/></svg>Отчёты</button>
@@ -2108,7 +2125,7 @@ body.auth-locked{overflow:hidden}
 
     <div class="form-section" id="driverLicenseSection">
       <div class="section-title"><svg class="icon icon-sm"><use href="#i-file"/></svg> Права водителя</div>
-      <div class="hint-text" style="margin-bottom:8px">Сфотографируйте обе стороны. Номер, срок и категории можно распознать по штрихкоду или вставить текстом — данные скопируются в один клик.</div>
+      <div class="hint-text" style="margin-bottom:8px">1) Сфотографируйте лицевую и обратную сторону. 2) Нажмите «Распознать по фото» — приложение попробует прочитать штрихкод или текст. 3) Если не получилось, заполните серию, категории и сроки вручную: фото всё равно сохранится.</div>
       <div class="license-doc-grid">
         <div class="license-doc" data-license-card="front">
           <div class="license-doc-head"><b>Лицевая сторона</b><span class="license-doc-state" id="licenseFrontState">не загружена</span></div>
@@ -2458,7 +2475,7 @@ const DEMO = new URLSearchParams(location.search).has('demo') || /\/demo[^/]*(\.
 /* ============================================================
    2. КОНСТАНТЫ И УТИЛИТЫ
    ============================================================ */
-const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'contractors', 'service', 'trips', 'reports', 'taxes', 'settings'];
+const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'payroll', 'contractors', 'service', 'trips', 'reports', 'taxes', 'settings'];
 
 const CONTRACTOR_TYPES = {
   customer: { label: 'Заказчик', short: 'заказчик' },
@@ -2970,6 +2987,69 @@ function normalizeToRecord(value) {
   };
 }
 
+function mergeDriverRecord(target, extra) {
+  const fill = key => { if (!target[key] && extra[key]) target[key] = extra[key]; };
+  fill('phone');
+  fill('note');
+  if (target.payType === 'none' && extra.payType !== 'none') {
+    target.payType = extra.payType;
+    target.rate = extra.rate;
+  } else if (!target.rate) {
+    target.rate = extra.rate;
+  }
+  if (!target.carId) target.carId = extra.carId;
+  if (target.active === false && extra.active !== false) target.active = true;
+
+  const license = normalizeDriverLicense(target.license || {});
+  const extraLicense = normalizeDriverLicense(extra.license || {});
+  ['number', 'categories', 'issuedAt', 'expiresAt', 'issuedBy'].forEach(key => {
+    if (!license[key] && extraLicense[key]) license[key] = extraLicense[key];
+  });
+  ['front', 'back'].forEach(key => {
+    if (!license[key] && extraLicense[key]) license[key] = extraLicense[key];
+  });
+  target.license = license;
+
+  const assignments = [];
+  const seen = new Set();
+  let hasOpen = false;
+  [...(target.assignments || []), ...(extra.assignments || [])].forEach(item => {
+    const key = `${item.carId}|${item.from}|${item.to}`;
+    if (seen.has(key)) return;
+    if (!item.to) {
+      if (hasOpen) return;
+      hasOpen = true;
+    }
+    seen.add(key);
+    assignments.push(item);
+  });
+  target.assignments = assignments;
+  if (!target.carId) target.carId = assignments.find(item => !item.to)?.carId || '';
+}
+
+function dedupeDrivers(drivers) {
+  const byName = new Map();
+  const byId = new Map();
+  const idMap = new Map();
+  const result = [];
+  (drivers || []).forEach(driver => {
+    const nameKey = normKey(driver.name);
+    if (!nameKey) return;
+    let kept = byName.get(nameKey) || (driver.id ? byId.get(driver.id) : null);
+    if (!kept) {
+      byName.set(nameKey, driver);
+      if (driver.id) byId.set(driver.id, driver);
+      result.push(driver);
+      return;
+    }
+    if (driver.id && kept.id && driver.id !== kept.id) idMap.set(driver.id, kept.id);
+    mergeDriverRecord(kept, driver);
+    byName.set(nameKey, kept);
+    if (driver.id) byId.set(driver.id, kept);
+  });
+  return { drivers: result, idMap };
+}
+
 function normalizeDriver(value, index = 0) {
   const driver = value && typeof value === 'object' ? value : { name: value };
   const name = String(driver.name || '').trim();
@@ -3181,6 +3261,15 @@ function normalizeState() {
   state.drivers = (Array.isArray(state.drivers) ? state.drivers : [])
     .map((driver, index) => normalizeDriver(driver, index))
     .filter(driver => driver.name);
+
+  const driverMerge = dedupeDrivers(state.drivers);
+  state.drivers = driverMerge.drivers;
+  if (driverMerge.idMap.size) {
+    state.trips.forEach(trip => {
+      const keptId = driverMerge.idMap.get(trip.driverId);
+      if (keptId) trip.driverId = keptId;
+    });
+  }
 
   if (!state.drivers.length && state.trips.length) {
     const names = Array.from(new Set(state.trips
@@ -7471,6 +7560,7 @@ function renderDriversList() {
           <div class="driver-sub"><span class="badge ${status.tone}">${esc(status.label)}</span>${driver.phone ? `<span class="muted">${esc(driver.phone)}</span>` : ''}</div>
         </div>
         <button class="icon-btn sm" data-edit-driver="${esc(driver.id)}" title="Настроить">${icon('edit', 'icon-sm')}</button>
+        <button class="icon-btn sm danger" data-del-driver="${esc(driver.id)}" title="Удалить водителя" aria-label="Удалить водителя">${icon('trash', 'icon-sm')}</button>
       </div>
       <div class="driver-meta">
         <div><span>Текущая машина</span><b>${esc(car?.name || 'Не назначена')}</b></div>
@@ -7515,7 +7605,7 @@ function renderDriverPayroll() {
     return `<tr>
       <td data-label="Водитель"><b>${esc(driver.name)}</b><span class="part-sub">${esc(driverCarName(driver))}</span></td>
       <td data-label="Статус"><span class="badge ${status.tone}">${esc(status.label)}</span></td>
-      <td class="num" data-label="Рейсов">${pay.count}</td>
+      <td class="num" data-label="Рейсов"><button class="btn btn-sm btn-ghost" data-payroll-trip="${esc(driver.name)}" title="Добавить рейс этому водителю">${pay.count} +</button></td>
       <td class="num" data-label="Доход">${fmtMoney(pay.income)}</td>
       <td data-label="Модель">${esc(driverPayLabel(driver))}</td>
       <td class="num" data-label="Начислено">${fmtMoney(pay.gross)}</td>
@@ -7537,7 +7627,7 @@ function renderDriverPayroll() {
       <tfoot><tr><td colspan="3">Итого за ${esc(monthLabelFull(month))}</td><td class="num"><span class="m-only">Доход </span>${fmtMoney(totals.income)}</td><td></td><td class="num"><span class="m-only">Начислено </span>${fmtMoney(totals.gross)}</td><td></td><td class="num"><span class="m-only">К выплате </span>${fmtMoney(totals.net)}</td></tr></tfoot>
     </table>
   </div>
-  <div class="payroll-note">${icon('info')}<span>НДФЛ 13% удерживается только у сотрудников в штате. Самозанятые платят НПД 6% самостоятельно, у ИП и ГПХ — расчёты по договору. Топливо и остаток в баке с водителя не удерживаются.</span></div>`;
+  <div class="payroll-note">${icon('info')}<span>Нажмите на число рейсов, чтобы добавить рейс этому водителю. НДФЛ 13% удерживается только у сотрудников в штате. Самозанятые платят НПД 6% самостоятельно, у ИП и ГПХ — расчёты по договору. Топливо и остаток в баке с водителя не удерживаются.</span></div>`;
 }
 
 function renderDriverHistory(driver) {
@@ -7720,7 +7810,7 @@ async function deleteDriver(id) {
   });
   if (!ok) return;
   state.drivers = state.drivers.filter(item => item.id !== id);
-  state.trips.forEach(trip => { if (trip.driverId === id) trip.driverId = ''; });
+  (state.trips || []).forEach(trip => { if (trip.driverId === id) trip.driverId = ''; });
   saveNow();
   renderAll();
   showToast('Водитель удалён, история рейсов сохранена');
@@ -7833,7 +7923,7 @@ function updateTripRateHint({ autofill = false } = {}) {
   hint.textContent = priceText;
 }
 
-function openTripModal(id = null) {
+function openTripModal(id = null, options = {}) {
   const trip = id ? state.trips.find(t => t.id === id) : null;
   if (!trip && !state.cars.length) {
     showToast('Сначала добавьте машину', 'info');
@@ -7849,7 +7939,10 @@ function openTripModal(id = null) {
     ? `<option value="${esc(trip.carId)}">${esc(trip.carName || 'Архив')} (архив)</option>`
     : '';
   carSelect.innerHTML = carsHtml + archived;
-  carSelect.value = trip?.carId || state.cars[0]?.id || '';
+  const presetDriver = !trip && options.driverName
+    ? state.drivers.find(driver => normKey(driver.name) === normKey(options.driverName))
+    : null;
+  carSelect.value = trip?.carId || presetDriver?.carId || state.cars[0]?.id || '';
 
   const orgSelect = $('#tripOrg');
   const orgs = state.organizations.slice();
@@ -7869,7 +7962,7 @@ function openTripModal(id = null) {
   }
 
   $('#tripDate').value = trip?.date || todayISO();
-  $('#tripDriver').value = trip?.driver || '';
+  $('#tripDriver').value = trip?.driver || options.driverName || '';
   $('#tripRoute').value = trip?.route || '';
   $('#tripCalcAmount').value = trip ? num(trip.calcAmount ?? trip.income) : '';
   $('#tripDriverShare').value = trip && hasNumber(trip.driverShare) ? num(trip.driverShare) : 45;
@@ -9723,6 +9816,8 @@ function bindEvents() {
     if (toCar) { openToHistory(toCar.dataset.toCar); return; }
     const delDriver = event.target.closest('[data-del-driver]');
     if (delDriver) { await deleteDriver(delDriver.dataset.delDriver); return; }
+    const payrollTrip = event.target.closest('[data-payroll-trip]');
+    if (payrollTrip) { openTripModal(null, { driverName: payrollTrip.dataset.payrollTrip }); return; }
     const editDriver = event.target.closest('[data-edit-driver]');
     if (editDriver) { openDriverModal(editDriver.dataset.editDriver); return; }
     const licenseDriver = event.target.closest('[data-license-driver]');
