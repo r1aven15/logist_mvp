@@ -112,7 +112,11 @@ def main() -> int:
         print("channel history unavailable; refusing to post to avoid duplicates")
         return 1
 
+    limit = max(1, int(os.getenv("MAX_POSTS_PER_RUN", "3")))
+    published_count = 0
     for slot in candidates:
+        if published_count >= limit:
+            break
         index, post = queue_post(posts, slot, now)
         title = post.get("title", "")
         if already_sent(post["text"], recent):
@@ -120,7 +124,8 @@ def main() -> int:
             continue
         if args.dry_run:
             print(f"would publish {slot}: {index + 1}/{len(posts)} {title}")
-            return 0
+            published_count += 1
+            continue
         result = api("POST", f"/messages?chat_id={CHANNEL_ID}", {"text": post["text"], "notify": True})
         message = result.get("message") or {}
         mid = (message.get("body") or {}).get("mid", "")
@@ -130,9 +135,11 @@ def main() -> int:
             except urllib.error.HTTPError as exc:
                 print(f"pin HTTP {exc.code}")
         print(f"published {slot}: {index + 1}/{len(posts)} {title} {mid}")
-        return 0
+        recent.append(post["text"])
+        published_count += 1
 
-    print("all due posts already published")
+    if not published_count:
+        print("all due posts already published")
     return 0
 
 

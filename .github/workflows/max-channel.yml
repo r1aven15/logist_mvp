@@ -5,6 +5,11 @@ on:
     # Every 30 minutes: the publisher skips posts already present in the channel,
     # so a delayed or missed run safely catches up instead of duplicating.
     - cron: "*/30 * * * *"
+    # Explicit slots in Krasnoyarsk (UTC+7): 10:00, 15:00, 20:00.
+    # GitHub can delay scheduled jobs; the catch-up logic above posts all due slots.
+    - cron: "0 3 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 13 * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -30,4 +35,5 @@ jobs:
           MAX_BOT_TOKEN: ${{ secrets.MAX_BOT_TOKEN }}
           SLOT: ${{ github.event.inputs.slot }}
           START_DATE: "2026-11-24"
+          MAX_POSTS_PER_RUN: "3"
         run: python3 crm/max_channel_publish.py --slot "${SLOT:-auto}"

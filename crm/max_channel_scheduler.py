@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish three queued posts per day to the MAX channel.
 
-Slots are 08:00, 15:00 and 20:00 Krasnoyarsk (UTC+7).
+Slots are 10:00, 15:00 and 20:00 Krasnoyarsk (UTC+7).
 The next slot is stored on disk, so a restart does not duplicate a post.
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ STATE_FILE = BASE / ".max_channel_state.json"
 API = "https://platform-api.max.ru"
 CHANNEL_ID = -81571822668314
 LOCAL_TZ = timezone(timedelta(hours=7))
-SLOTS = [(8, 0), (15, 0), (20, 0)]
-STOP_AFTER = os.getenv("MAX_CHANNEL_STOP_AFTER", "2026-11-23")
+SLOTS = [(10, 0), (15, 0), (20, 0)]
+STOP_AFTER = os.getenv("MAX_CHANNEL_STOP_AFTER", "").strip()
 
 
 def load_token() -> str:
@@ -125,7 +125,7 @@ def main() -> int:
         next_at = datetime.fromisoformat(state["next_at"])
         if now >= next_at:
             published = publish_next()
-            if published and now.date().isoformat() >= STOP_AFTER:
+            if published and STOP_AFTER and now.date().isoformat() >= STOP_AFTER:
                 print("local scheduler stopped; GitHub Actions takes over")
                 return 0
         time.sleep(30)
