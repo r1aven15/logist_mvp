@@ -11039,6 +11039,95 @@ if (DEMO) {
 
 init();
 
+
+/* ============================================================
+   АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
+   ============================================================ */
+const APP_VERSION = 'v40';
+let updateReloading = false;
+
+function updateBanner(remoteVersion) {
+  let el = document.getElementById('appUpdateBanner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'appUpdateBanner';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:#111827;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);font:14px/1.35 system-ui,sans-serif';
+    el.innerHTML = '<span>Доступна новая версия приложения. Данные не потеряются.</span><button type="button" style="flex:0 0 auto;border:0;border-radius:10px;padding:9px 14px;background:#6366f1;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer">Обновить</button>';
+    document.body.appendChild(el);
+  }
+  el.dataset.version = remoteVersion;
+  el.hidden = false;
+  el.querySelector('button').onclick = () => applyAppUpdate(remoteVersion);
+}
+
+async function clearAppShellCaches() {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(key => key.startsWith('autopark-')).map(key => caches.delete(key)));
+    }
+  } catch (error) { console.warn('Cache cleanup:', error); }
+  try {
+    if (navigator.serviceWorker?.getRegistrations) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
+    }
+  } catch (error) { console.warn('SW cleanup:', error); }
+}
+
+async function applyAppUpdate(remoteVersion) {
+  if (updateReloading || saveInFlight) {
+    showToast('Дождитесь окончания сохранения и нажмите «Обновить» ещё раз.', 'info');
+    return;
+  }
+  try {
+    cacheState('before-update');
+    if (localDirty) writePendingSave('before-update');
+  } catch (error) { console.warn('Update cache:', error); }
+  if (localDirty && !readPendingSave()) {
+    showToast('Не удалось сохранить локальную копию. Не обновляйте страницу.', 'error');
+    return;
+  }
+  updateReloading = true;
+  try { sessionStorage.setItem('autopark_update_attempted', remoteVersion); } catch (error) {}
+  await clearAppShellCaches();
+  const url = new URL(location.href);
+  url.searchParams.set('v', remoteVersion);
+  location.replace(url.toString());
+}
+
+async function checkAppVersion({ auto = false } = {}) {
+  if (updateReloading || DEMO || location.protocol === 'file:') return;
+  try {
+    const response = await fetch(`version.json?ts=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return;
+    const data = await response.json();
+    const remoteVersion = String(data?.version || '').trim();
+    if (!remoteVersion) return;
+    if (remoteVersion === APP_VERSION) {
+      document.getElementById('appUpdateBanner')?.remove();
+      try { sessionStorage.removeItem('autopark_update_attempted'); } catch (error) {}
+      return;
+    }
+    let attempted = '';
+    try { attempted = sessionStorage.getItem('autopark_update_attempted') || ''; } catch (error) {}
+    const busy = saveInFlight || localDirty || readPendingSave() || document.querySelector('.modal-backdrop.open');
+    const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+    if (auto && !busy && !typing && attempted !== remoteVersion) {
+      await applyAppUpdate(remoteVersion);
+      return;
+    }
+    updateBanner(remoteVersion);
+  } catch (error) {
+    console.warn('Version check:', error);
+  }
+}
+
+setTimeout(() => { void checkAppVersion({ auto: true }); }, 1500);
+setInterval(() => { if (!document.hidden) void checkAppVersion(); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkAppVersion(); });
+
 if (!DEMO) {
   setInterval(() => {
     if (isLoaded && cloudReady) void maybeCreateCloudBackup('interval');
