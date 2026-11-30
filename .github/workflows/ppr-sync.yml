@@ -28,6 +28,11 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install "firebase-admin>=6.5.0,<7"
+      - name: Check credentials
+        env:
+          PPR_CLIENT_ID: ${{ secrets.PPR_CLIENT_ID }}
+          PPR_CLIENT_SECRET: ${{ secrets.PPR_CLIENT_SECRET }}
+        run: python3 sync_ppr.py --check-secrets
       - name: Sync PPR transactions to Firestore
         env:
           PPR_CLIENT_ID: ${{ secrets.PPR_CLIENT_ID }}

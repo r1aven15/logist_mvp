@@ -73,8 +73,8 @@ def load_env_file(path: str) -> None:
 
 class PetrolPlus:
     def __init__(self, client_id: str, client_secret: str) -> None:
-        self.client_id = client_id
-        self.client_secret = client_secret
+        self.client_id = client_id.strip().strip('"').strip("'")
+        self.client_secret = client_secret.strip().strip('"').strip("'")
         self._token = ""
         self._expires_at = 0.0
 
@@ -93,8 +93,12 @@ class PetrolPlus:
             data=payload,
             headers={"Content-Type": "application/x-www-form-urlencoded"},
         )
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.loads(response.read() or b"{}")
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = json.loads(response.read() or b"{}")
+        except urllib.error.HTTPError as error:
+            detail = error.read()[:300].decode("utf-8", "replace")
+            raise RuntimeError(f"token request failed: HTTP {error.code} {detail}") from error
         self._token = data.get("access_token") or ""
         if not self._token:
             raise RuntimeError("token response has no access_token")
@@ -409,6 +413,20 @@ def summarize(records: list[dict[str, Any]]) -> str:
     )
 
 
+def describe_credential(name: str) -> str:
+    value = os.getenv(name, "")
+    if not value:
+        return f"{name}: НЕ ЗАДАН"
+    notes = [f"длина {len(value)}"]
+    if value != value.strip():
+        notes.append("есть пробелы/перевод строки по краям")
+    if value[:1] in {"'", '"'} or value[-1:] in {"'", '"'}:
+        notes.append("значение обёрнуто в кавычки")
+    if re.search(r"[^A-Za-z0-9_.~-]", value):
+        notes.append("есть недопустимые символы (кириллица, пробелы внутри?)")
+    return f"{name}: задан, " + ", ".join(notes)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Petrol Plus -> Firestore fuel sync")
     parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help="days back to fetch")
@@ -417,13 +435,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="build records, no Firestore writes")
     parser.add_argument("--probe", action="store_true", help="token, balance, cards, counts only")
     parser.add_argument("--reset", action="store_true", help="drop existing ppr rows before import")
+    parser.add_argument("--check-secrets", action="store_true", help="print credential diagnostics and exit")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     load_env_file(ENV_FILE or str(Path(__file__).with_name(".secrets") / "ppr.env"))
 
-    client_id = os.getenv("PPR_CLIENT_ID", CLIENT_ID)
-    client_secret = os.getenv("PPR_CLIENT_SECRET", CLIENT_SECRET)
+    if args.check_secrets:
+        print(describe_credential("PPR_CLIENT_ID"))
+        print(describe_credential("PPR_CLIENT_SECRET"))
+        return 0
+
+    client_id = os.getenv("PPR_CLIENT_ID", CLIENT_ID).strip().strip('"').strip("'")
+    client_secret = os.getenv("PPR_CLIENT_SECRET", CLIENT_SECRET).strip().strip('"').strip("'")
     if not client_id or not client_secret:
         LOG.error("PPR_CLIENT_ID / PPR_CLIENT_SECRET are not set")
         return 2
