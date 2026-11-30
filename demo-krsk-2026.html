@@ -1730,6 +1730,12 @@ body.auth-locked{overflow:hidden}
           </section>
 
           <section class="card">
+            <div class="card-head"><div><h2>Топливные карты</h2><p>Роснефть и ППР — привязка к водителям</p></div><button class="btn btn-sm btn-primary" data-action="new-driver"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Водитель</button></div>
+            <div id="settingsFuelCards"></div>
+            <div class="hint-text" style="margin-top:8px">Номера карт добавляются в карточке водителя. Непривязанные карты появятся здесь после импорта заправок — их можно привязать вручную.</div>
+          </section>
+
+          <section class="card">
             <div class="card-head"><div><h2>Данные и резервные копии</h2><p>JSON — полный бэкап, CSV — для Excel и 1С</p></div><svg class="icon"><use href="#i-file"/></svg></div>
             <div class="info-list" style="margin-bottom:14px">
               <div class="info-item"><svg class="icon"><use href="#i-check"/></svg><span id="storageInfo"><b>Автосохранение</b> в Firebase + локальная копия на устройстве. Резервные копии создаются автоматически.</span></div>
@@ -2110,7 +2116,14 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="driverSince">Дата назначения</label><input class="input" type="date" id="driverSince"><span class="hint-text">С какой даты водитель на этой машине</span></div>
       <div class="field"><label for="driverNote">Комментарий</label><input class="input" id="driverNote" placeholder="Например, график 5/2" autocomplete="off"></div>
     </div>
-    <div class="field" style="margin-top:12px"><label for="driverFuelCards">Топливные карты</label><input class="input" id="driverFuelCards" placeholder="Например, 1234 5678 9012 3456" autocomplete="off"><span class="hint-text">Номера карт Роснефть / «Мой ПФР» через запятую. По ним заправки будут привязываться к водителю.</span></div>
+    <div class="form-section">
+      <div class="section-title"><svg class="icon icon-sm"><use href="#i-wallet"/></svg> Топливные карты</div>
+      <div class="grid-2">
+        <div class="field"><label for="driverRosneftCards">Роснефть</label><input class="input" id="driverRosneftCards" placeholder="Например, 1234 5678 9012 3456" autocomplete="off"><span class="hint-text">Номера карт Роснефть через запятую. По ним заправки будут привязываться к водителю.</span></div>
+        <div class="field"><label for="driverPprCards">ППР</label><input class="input" id="driverPprCards" placeholder="Пока необязательно" autocomplete="off"><span class="hint-text">Номера карт ППР через запятую — на будущее.</span></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label for="driverFuelCards">Другие карты</label><input class="input" id="driverFuelCards" placeholder="Например, 1234 5678 9012 3456" autocomplete="off"><span class="hint-text">Другие топливные карты через запятую.</span></div>
+    </div>
 
     <div class="form-section" id="driverLicenseSection">
       <div class="section-title"><svg class="icon icon-sm"><use href="#i-file"/></svg> Права водителя</div>
@@ -2320,6 +2333,27 @@ body.auth-locked{overflow:hidden}
     <div class="modal-foot">
       <button class="btn btn-ghost" data-close="fuelMatchModal">Отмена</button>
       <button class="btn btn-primary" id="fuelMatchSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА: ПРИВЯЗКА КАРТЫ ================= -->
+<div class="modal-backdrop" id="cardAssignModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cardAssignTitle">
+    <div class="modal-grab"></div>
+    <div class="modal-head">
+      <div><h3 id="cardAssignTitle">Привязать карту</h3><p>Выберите водителя и тип карты</p></div>
+      <button class="icon-btn sm" data-close="cardAssignModal" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" id="cardAssignNumber">
+    <div class="field"><label for="cardAssignCard">Номер карты</label><input class="input" id="cardAssignCard" readonly></div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="field"><label for="cardAssignDriver">Водитель</label><select class="input" id="cardAssignDriver"></select></div>
+      <div class="field"><label for="cardAssignType">Тип карты</label><select class="input" id="cardAssignType"><option value="rosneft">Роснефть</option><option value="ppr">ППР</option><option value="other">Другая</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="cardAssignModal">Отмена</button>
+      <button class="btn btn-primary" id="cardAssignSave"><svg class="icon icon-sm"><use href="#i-check"/></svg> Привязать</button>
     </div>
   </div>
 </div>
@@ -3129,6 +3163,8 @@ function mergeDriverRecord(target, extra) {
   target.license = license;
 
   target.fuelCards = [...new Set([...(target.fuelCards || []), ...(extra.fuelCards || [])])];
+  target.rosneftCards = [...new Set([...(target.rosneftCards || []), ...(extra.rosneftCards || [])])];
+  target.pprCards = [...new Set([...(target.pprCards || []), ...(extra.pprCards || [])])];
   const assignments = [];
   const seen = new Set();
   let hasOpen = false;
@@ -3205,6 +3241,8 @@ function normalizeDriver(value, index = 0) {
   const fuelCards = Array.isArray(driver.fuelCards)
     ? driver.fuelCards.map(card => String(card || '').trim()).filter(Boolean)
     : String(driver.fuelCards || '').split(/[,;\n]+/).map(card => card.trim()).filter(Boolean);
+  const rosneftCards = normalizeCardList(driver.rosneftCards);
+  const pprCards = normalizeCardList(driver.pprCards);
   return {
     ...driver,
     id: driver.id || `driver-${normKey(name) || index}`,
@@ -3216,6 +3254,8 @@ function normalizeDriver(value, index = 0) {
     carId,
     assignments,
     fuelCards: [...new Set(fuelCards)],
+    rosneftCards: [...new Set(rosneftCards)],
+    pprCards: [...new Set(pprCards)],
     license: normalizeDriverLicense(driver.license),
     active: driver.active !== false,
     note: String(driver.note || '').trim()
@@ -4428,6 +4468,7 @@ function renderAll() {
   renderDriverDatalist();
   renderTripRouteDatalist();
   renderDrivers();
+  renderSettingsFuelCards();
   renderTrips();
   renderReports();
   renderTaxControls();
@@ -7875,6 +7916,7 @@ function renderDriversList() {
       </div>
       <div class="driver-meta">
         <div><span>Текущая машина</span><b>${esc(car?.name || 'Не назначена')}</b></div>
+        <div><span>Топливные карты</span><b title="${esc(driverCards(driver).join(', '))}">${driverCards(driver).length || '—'}</b></div>
         <div><span>Модель оплаты</span><b>${esc(driverPayLabel(driver))}</b></div>
         <div><span>Рейсов за месяц</span><b>${pay.count}</b></div>
         <div><span>Начислено</span><b class="money">${fmtMoney(pay.gross)}</b></div>
@@ -8001,6 +8043,8 @@ function openDriverModal(id = null, options = {}) {
   $('#driverRate').value = driver ? num(driver.rate) : 30;
   $('#driverNote').value = driver?.note || '';
   $('#driverFuelCards').value = (driver?.fuelCards || []).join(', ');
+  $('#driverRosneftCards').value = (driver?.rosneftCards || []).join(', ');
+  $('#driverPprCards').value = (driver?.pprCards || []).join(', ');
   $('#driverCar').innerHTML = `<option value="">Не назначена</option>${state.cars.map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('')}`;
   $('#driverCar').value = driver?.carId || '';
   const currentAssignment = (driver?.assignments || []).find(item => !item.to);
@@ -8094,6 +8138,8 @@ async function saveDriverInner() {
     carId: newCarId,
     assignments,
     fuelCards: $('#driverFuelCards').value.split(/[,;\n]+/).map(card => card.trim()).filter(Boolean),
+    rosneftCards: $('#driverRosneftCards').value.split(/[,;\n]+/).map(card => card.trim()).filter(Boolean),
+    pprCards: $('#driverPprCards').value.split(/[,;\n]+/).map(card => card.trim()).filter(Boolean),
     license,
     note: $('#driverNote').value.trim(),
     active: true
@@ -8183,6 +8229,81 @@ function renderDrivers() {
   renderDriversList();
   renderDriverPayroll();
 }
+
+function knownFuelCards() {
+  const map = new Map();
+  const add = (card, type, driverName) => {
+    const raw = String(card || '').trim();
+    const key = raw.replace(/\D/g, '');
+    if (!key) return;
+    const row = map.get(key) || { card: raw, types: new Set(), drivers: new Set() };
+    row.types.add(type);
+    if (driverName) row.drivers.add(driverName);
+    map.set(key, row);
+  };
+  (state.drivers || []).forEach(driver => {
+    (driver.rosneftCards || []).forEach(card => add(card, 'Роснефть', driver.name));
+    (driver.pprCards || []).forEach(card => add(card, 'ППР', driver.name));
+    (driver.fuelCards || []).forEach(card => add(card, 'Другая', driver.name));
+  });
+  (state.fuelLog || []).forEach(fill => {
+    if (!fill.card) return;
+    add(fill.card, fill.provider === 'rosneft' ? 'Роснефть' : fill.provider === 'ppr' ? 'ППР' : 'Карта', '');
+  });
+  return [...map.values()].sort((a, b) => a.card.localeCompare(b.card, 'ru'));
+}
+
+function renderSettingsFuelCards() {
+  const box = $('#settingsFuelCards');
+  if (!box) return;
+  const rows = knownFuelCards();
+  if (!rows.length) {
+    box.innerHTML = `<div class="info-list"><div class="info-item">${icon('info')}<span>Пока карт нет. Добавьте номер в карточке водителя — поле «Роснефть» или «ППР».</span></div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="info-list">${rows.map(row => {
+    const drivers = [...row.drivers];
+    return `<div class="info-item">${icon('wallet')}<span><b>${esc(row.card)}</b> · ${esc([...row.types].join(', '))} · ${drivers.length ? esc(drivers.join(', ')) : 'не привязана'}</span><button class="btn btn-sm" data-assign-card="${esc(row.card)}">${drivers.length ? 'Изменить' : 'Привязать'}</button></div>`;
+  }).join('')}</div>`;
+}
+
+function openCardAssignModal(card) {
+  const value = String(card || '').trim();
+  if (!value) return;
+  const owner = (state.drivers || []).find(driver => driverCards(driver).some(item => sameFuelCard(item, value)));
+  $('#cardAssignNumber').value = value;
+  $('#cardAssignCard').value = value;
+  $('#cardAssignDriver').innerHTML = `<option value="">Не выбран</option>${(state.drivers || [])
+    .slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+    .map(driver => `<option value="${esc(driver.id)}">${esc(driver.name)}</option>`).join('')}`;
+  $('#cardAssignDriver').value = owner?.id || '';
+  $('#cardAssignType').value = owner?.rosneftCards?.some(item => sameFuelCard(item, value)) ? 'rosneft'
+    : owner?.pprCards?.some(item => sameFuelCard(item, value)) ? 'ppr' : 'rosneft';
+  openModal('cardAssignModal');
+}
+
+function saveCardAssign() {
+  if (!ensureLoaded()) return;
+  const card = $('#cardAssignNumber').value.trim();
+  const driver = (state.drivers || []).find(item => item.id === $('#cardAssignDriver').value);
+  if (!card || !driver) {
+    showToast('Выберите водителя', 'error');
+    return;
+  }
+  const key = card.replace(/\D/g, '');
+  const target = $('#cardAssignType').value === 'ppr' ? 'pprCards' : $('#cardAssignType').value === 'other' ? 'fuelCards' : 'rosneftCards';
+  (state.drivers || []).forEach(item => {
+    ['rosneftCards', 'pprCards', 'fuelCards'].forEach(field => {
+      item[field] = (item[field] || []).filter(value => String(value || '').replace(/\D/g, '') !== key);
+    });
+  });
+  driver[target] = [...new Set([...(driver[target] || []), card])];
+  saveNow();
+  closeModal('cardAssignModal');
+  renderAll();
+  showToast(`Карта ${card} привязана к ${driver.name}`, 'success');
+}
+
 
 /* ============================================================
    14. РЕЙСЫ: ФОРМА И CRUD
@@ -8518,10 +8639,25 @@ function fuelStatusInfo(status) {
   return FUEL_STATUSES[status] || FUEL_STATUSES.pending;
 }
 
+function normalizeCardList(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(/[,;\n]+/);
+  return [...new Set(list.map(card => String(card || '').trim()).filter(Boolean))];
+}
+
+function driverCards(driver) {
+  return [...normalizeCardList(driver?.rosneftCards), ...normalizeCardList(driver?.pprCards), ...normalizeCardList(driver?.fuelCards)];
+}
+
+function sameFuelCard(a, b) {
+  const left = String(a || '').replace(/\D/g, '');
+  const right = String(b || '').replace(/\D/g, '');
+  return Boolean(left && right && (left === right || (left.length >= 4 && left.slice(-4) === right.slice(-4))));
+}
+
 function findDriverByCard(card) {
   const digits = String(card || '').replace(/\D/g, '');
   if (!digits) return null;
-  return (state.drivers || []).find(driver => (driver.fuelCards || []).some(value => {
+  return (state.drivers || []).find(driver => driverCards(driver).some(value => {
     const known = String(value || '').replace(/\D/g, '');
     return known && (known === digits || (known.length >= 4 && known.slice(-4) === digits.slice(-4)));
   })) || null;
@@ -8697,7 +8833,8 @@ function saveFuelMatch() {
   row.glonassLiters = glonass === '' ? null : Math.max(0, num(glonass));
   row.note = $('#fuelMatchNote').value.trim();
   if (driver && row.card) {
-    driver.fuelCards = [...new Set([...(driver.fuelCards || []), row.card])];
+    const target = row.provider === 'rosneft' ? 'rosneftCards' : row.provider === 'ppr' ? 'pprCards' : 'fuelCards';
+    driver[target] = [...new Set([...(driver[target] || []), row.card])];
   }
   saveNow();
   closeModal('fuelMatchModal');
@@ -10344,6 +10481,8 @@ function bindEvents() {
     if (fuelTemplate) { downloadFuelTemplate(); return; }
     const fuelMatch = event.target.closest('[data-fuel-match]');
     if (fuelMatch) { openFuelMatchModal(fuelMatch.dataset.fuelMatch); return; }
+    const assignCard = event.target.closest('[data-assign-card]');
+    if (assignCard) { openCardAssignModal(assignCard.dataset.assignCard); return; }
     const fuelConfirm = event.target.closest('[data-fuel-confirm]');
     if (fuelConfirm) { confirmFuel(fuelConfirm.dataset.fuelConfirm); return; }
     const fuelConfirmAll = event.target.closest('[data-fuel-confirm-all]');
@@ -10653,6 +10792,7 @@ function bindEvents() {
   $('#tripSave')?.addEventListener('click', saveTrip);
   $('#transferSave')?.addEventListener('click', saveTransfer);
   $('#fuelMatchSave')?.addEventListener('click', saveFuelMatch);
+  $('#cardAssignSave')?.addEventListener('click', saveCardAssign);
   $('#fuelImportFile')?.addEventListener('change', async event => {
     const file = event.target.files?.[0];
     event.target.value = '';
