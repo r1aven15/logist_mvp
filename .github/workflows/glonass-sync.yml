@@ -43,6 +43,18 @@ jobs:
           else
             python3 sync_glonass.py
           fi
+      - name: Sync PPR fuel cards
+        if: always() && github.event.inputs.mode != 'probe'
+        continue-on-error: true
+        env:
+          PPR_CLIENT_ID: ${{ secrets.PPR_CLIENT_ID }}
+          PPR_CLIENT_SECRET: ${{ secrets.PPR_CLIENT_SECRET }}
+          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_CREDENTIALS }}
+          PPR_SYNC_DAYS: "3"
+        run: |
+          if [ -n "$PPR_CLIENT_ID" ] && [ -n "$PPR_CLIENT_SECRET" ]; then
+            python3 sync_ppr.py --days 3
+          fi
       - name: Healthchecks ping
         if: success()
         env:
