@@ -4136,7 +4136,6 @@ async function saveState() {
   if (!cloudReady) {
     cacheState("local-only");
     writePendingSave("cloud-not-ready");
-    localDirty = false;
     maybeDeviceBackup();
     setSync("pending");
     return;
@@ -4153,7 +4152,6 @@ async function saveState() {
   } catch (e) {
     cacheState("save-error");
     writePendingSave("save-error");
-    localDirty = false;
     maybeDeviceBackup();
     setSync("pending");
     console.error(e);
@@ -4647,7 +4645,7 @@ function renderDashCars() {
     );
     return;
   }
-  const sorted = [...state.cars].sort((a, b) => carOdometer(b) - carOdometer(a)).slice(0, 6);
+  const sorted = [...state.cars].sort((a, b) => carOdometer(b) - carOdometer(a));
   const max = Math.max(1, ...sorted.map(c => carOdometer(c)));
   box.innerHTML = `<div class="list">${sorted.map(car => `
     <div class="rank-row">
@@ -6272,6 +6270,7 @@ function applyManualOdometer(car, value, action = 'manual-edit') {
 
 function saveCar() {
   if (!ensureLoaded()) return;
+  let addedCar = false;
   const id = $('#carEditId').value;
   const name = $('#carName').value.trim();
   if (!name) {
@@ -6375,11 +6374,13 @@ function saveCar() {
       : (telemetry ? `Пробег ${fmtNum(odometerValue)} км сохранён — ГЛОНАСС прибавится сверху` : 'Машина обновлена'));
   } else {
     state.cars.push({ id: uid(), ...payload });
-    showToast('Машина добавлена');
+    showToast(`Машина «${name}» добавлена. Всего ${state.cars.length}.`, 'success');
+    addedCar = true;
   }
   saveNow();
   closeModal('carModal');
   renderAll();
+  if (addedCar) setTab('cars');
 }
 
 async function deleteCar(id) {
