@@ -1,0 +1,47 @@
+name: PPR fuel sync
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "sync, probe or history"
+        required: false
+        default: "sync"
+
+concurrency:
+  group: ppr-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install "firebase-admin>=6.5.0,<7"
+      - name: Sync PPR transactions to Firestore
+        env:
+          PPR_CLIENT_ID: ${{ secrets.PPR_CLIENT_ID }}
+          PPR_CLIENT_SECRET: ${{ secrets.PPR_CLIENT_SECRET }}
+          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_CREDENTIALS }}
+          PPR_SYNC_DAYS: "3"
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          if [ -z "$PPR_CLIENT_ID" ] || [ -z "$PPR_CLIENT_SECRET" ]; then
+            echo "::warning::PPR_CLIENT_ID / PPR_CLIENT_SECRET secrets are not configured"
+            exit 0
+          fi
+          case "$MODE" in
+            probe) python3 sync_ppr.py --probe ;;
+            history) python3 sync_ppr.py --days 60 ;;
+            *) python3 sync_ppr.py ;;
+          esac

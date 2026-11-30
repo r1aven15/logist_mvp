@@ -3574,8 +3574,8 @@ function normalizeState() {
       driverName: String(f.driverName || driver?.name || f.driver || '').trim(),
       card: String(f.card || '').trim(),
       station: String(f.station || '').trim(),
-      liters: Math.max(0, num(f.liters)),
-      cost: Math.max(0, num(f.cost)),
+      liters: source === 'card' ? num(f.liters) : Math.max(0, num(f.liters)),
+      cost: source === 'card' ? num(f.cost) : Math.max(0, num(f.cost)),
       odometer: Math.max(0, num(f.odometer)),
       glonassLiters: f.glonassLiters === undefined || f.glonassLiters === null || f.glonassLiters === '' ? null : Math.max(0, num(f.glonassLiters)),
       source,
@@ -5234,6 +5234,69 @@ function saveStockMove() {
   showToast(type === 'in' ? 'Приход сохранён' : 'Списание сохранено');
 }
 
+function fuelPendingGroups() {
+  const map = new Map();
+  (state.fuelLog || []).forEach(fill => {
+    if (fill.status !== 'pending' || fill.carId) return;
+    const key = fill.driverId || `name:${normKey(fill.driverName) || 'unknown'}`;
+    const group = map.get(key) || { key, driverId: fill.driverId || '', driverName: fill.driverName || '', rows: [] };
+    group.rows.push(fill);
+    if (!group.driverName && fill.driverName) group.driverName = fill.driverName;
+    map.set(key, group);
+  });
+  return [...map.values()].sort((a, b) => b.rows.length - a.rows.length);
+}
+
+let fuelBulkGroups = [];
+
+function fuelBulkPanelHtml(groups) {
+  if (!groups.length) return '';
+  const driverOptions = selected => `<option value="">Не выбран</option>${(state.drivers || [])
+    .map(driver => `<option value="${esc(driver.id)}"${driver.id === selected ? ' selected' : ''}>${esc(driver.name)}</option>`).join('')}`;
+  const carOptions = (state.cars || [])
+    .map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('');
+  const rows = groups.map((group, index) => `<tr>
+      <td data-label="Водитель из выгрузки">${esc(group.driverName || 'без имени')}<span class="part-sub">${group.driverId ? 'найден в списке' : 'нет в списке'}</span></td>
+      <td class="num" data-label="Заправок">${group.rows.length}</td>
+      <td class="num" data-label="Литров">${fmtLiters(sumField(group.rows, 'liters'))} л</td>
+      <td><select class="input" id="fuelBulkDriver_${index}">${driverOptions(group.driverId)}</select></td>
+      <td><select class="input" id="fuelBulkCar_${index}"><option value="">Не выбрана</option>${carOptions}</select></td>
+      <td class="num"><button class="btn btn-sm btn-primary" data-fuel-bulk-apply="${index}">Применить</button></td>
+    </tr>`).join('');
+  return `<div class="card" style="margin-bottom:12px">
+      <div class="card-head"><div><h3>Разобрать по водителям</h3><p>Выберите водителя и машину — сразу привяжутся все его неразобранные заправки</p></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr>
+        <th>Водитель из выгрузки</th><th class="num">Заправок</th><th class="num">Литров</th><th>Водитель</th><th>Машина</th><th></th>
+      </tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+}
+
+function applyFuelBulk(index) {
+  const group = fuelBulkGroups[index];
+  if (!group) return;
+  const driver = state.drivers.find(item => item.id === $(`#fuelBulkDriver_${index}`)?.value);
+  const car = state.cars.find(item => item.id === $(`#fuelBulkCar_${index}`)?.value);
+  if (!driver || !car) {
+    showToast('Выберите водителя и машину', 'error');
+    return;
+  }
+  let count = 0;
+  group.rows.forEach(row => {
+    const live = (state.fuelLog || []).find(item => item.id === row.id);
+    if (!live) return;
+    live.driverId = driver.id;
+    live.driverName = driver.name;
+    live.carId = car.id;
+    live.carName = car.name;
+    live.status = 'confirmed';
+    count++;
+  });
+  if (!driver.carId) driver.carId = car.id;
+  saveNow();
+  renderAll();
+  showToast(`Разобрано ${count} заправок: ${driver.name} · ${car.name}`, 'success');
+}
+
 function renderFuelLog() {
   const stats = $('#fuelLogStats');
   const box = $('#fuelLogList');
@@ -5312,7 +5375,8 @@ function renderFuelLog() {
     </div>`;
   }).join('');
 
-  box.innerHTML = `<div class="fuel-journal-actions" style="margin-bottom:10px">
+  fuelBulkGroups = fuelPendingGroups();
+  box.innerHTML = `${fuelBulkPanelHtml(fuelBulkGroups)}<div class="fuel-journal-actions" style="margin-bottom:10px">
       ${matched.length ? `<button class="btn btn-sm" data-fuel-confirm-all>Подтвердить готовые (${matched.length})</button>` : ''}
     </div>
     <div class="table-wrap fuel-table-wrap">
@@ -10712,6 +10776,8 @@ function bindEvents() {
     if (fuelTemplate) { downloadFuelTemplate(); return; }
     const fuelMatch = event.target.closest('[data-fuel-match]');
     if (fuelMatch) { openFuelMatchModal(fuelMatch.dataset.fuelMatch); return; }
+    const fuelBulk = event.target.closest('[data-fuel-bulk-apply]');
+    if (fuelBulk) { applyFuelBulk(Number(fuelBulk.dataset.fuelBulkApply)); return; }
     const assignCard = event.target.closest('[data-assign-card]');
     if (assignCard) { openCardAssignModal(assignCard.dataset.assignCard); return; }
     const fuelConfirm = event.target.closest('[data-fuel-confirm]');
@@ -11403,7 +11469,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v42';
+const APP_VERSION = 'v43';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
