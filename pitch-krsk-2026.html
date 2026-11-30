@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Автопарк Контроль — пульт управления автопарком</title>
+<meta name="description" content="Рейсы, топливо, склад, сервис, водители, прибыль и налоги в одном контуре. Автопарк Контроль — новый взгляд на учёт транспорта.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0e0b;
+    --ink-2:#111813;
+    --ink-3:#18221b;
+    --paper:#f2eee3;
+    --paper-2:#e6e0d2;
+    --white:#fffdf7;
+    --orange:#ff5a1f;
+    --orange-soft:rgba(255,90,31,.13);
+    --lime:#d7ff3f;
+    --mint:#9ad9bd;
+    --muted:#929d94;
+    --muted-dark:#5d665e;
+    --line:rgba(10,14,11,.16);
+    --line-dark:rgba(242,238,227,.16);
+    --display:'Unbounded',Impact,sans-serif;
+    --body:'Golos Text',Arial,sans-serif;
+    --mono:'JetBrains Mono',monospace;
+    --max:1460px;
+    --pad:clamp(18px,3.2vw,48px);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--body);font-size:18px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  body:before{
+    content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  ::selection{background:var(--orange);color:var(--white)}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  h1,h2,h3,p{margin-top:0}
+  .shell{width:min(100%,var(--max));margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+  .mono{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+  .eyebrow{display:flex;align-items:center;gap:10px;color:var(--muted);font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);display:inline-block;box-shadow:0 0 0 4px rgba(255,90,31,.16)}
+  .italic{font-style:italic;font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em}
+  .accent{color:var(--orange)}
+  .lime{color:var(--lime)}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--lime);color:var(--ink);padding:10px 14px;z-index:1000}
+  .skip:focus{left:12px;top:12px}
+
+  /* navigation */
+  .nav{position:sticky;top:0;z-index:60;background:rgba(10,14,11,.93);color:var(--paper);border-bottom:1px solid var(--line-dark);backdrop-filter:blur(14px)}
+  .nav-in{display:flex;align-items:center;gap:24px;min-height:68px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;flex:0 0 auto}
+  .brand-mark{width:35px;height:35px;border-radius:10px;background:var(--orange);display:grid;place-items:center;color:var(--ink);font-family:var(--display);font-size:12px;font-weight:900;letter-spacing:-.06em;transform:rotate(-3deg)}
+  .brand b{display:block;font-family:var(--display);font-size:12px;line-height:1.1;letter-spacing:-.04em;font-weight:800}
+  .brand small{display:block;color:var(--muted);font-family:var(--mono);font-size:8px;letter-spacing:.11em;text-transform:uppercase;margin-top:3px}
+  .nav-links{display:flex;gap:22px;margin-left:auto;align-items:center}
+  .nav-links a{color:rgba(242,238,227,.62);text-decoration:none;font-size:12px;font-weight:600;transition:color .2s}
+  .nav-links a:hover{color:var(--lime)}
+  .nav-cta{display:inline-flex;align-items:center;gap:9px;margin-left:8px;padding:10px 14px;background:var(--lime);color:var(--ink);text-decoration:none;font-size:12px;font-weight:800;border:1px solid var(--lime);transition:background .2s,color .2s,transform .2s}
+  .nav-cta:hover{background:var(--orange);border-color:var(--orange);color:var(--white);transform:translateY(-2px)}
+  .nav-cta span{font-size:15px;line-height:1}
+
+  /* shared section header */
+  .section{padding:clamp(72px,9vw,132px) 0;position:relative}
+  .section-head{display:grid;grid-template-columns:minmax(150px,.32fr) minmax(0,1fr);gap:clamp(24px,5vw,76px);align-items:start;margin-bottom:clamp(35px,5vw,72px)}
+  .section-head .label{padding-top:9px;border-top:1px solid currentColor;color:var(--muted)}
+  .section-head h2{font-family:var(--display);font-weight:800;font-size:clamp(37px,6vw,86px);line-height:.94;letter-spacing:-.065em;margin:0;max-width:1000px}
+  .section-head h2 em{color:var(--orange);font-style:normal}
+  .section-head p{font-size:clamp(16px,1.45vw,20px);line-height:1.4;max-width:650px;color:var(--muted-dark);margin:24px 0 0}
+  .section-head p strong{color:var(--ink)}
+
+  /* hero */
+  .hero{background:var(--ink);color:var(--paper);min-height:calc(100vh - 68px);position:relative;overflow:hidden;padding:clamp(52px,7vw,100px) 0 0}
+  .hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(700px 470px at 78% 18%,rgba(255,90,31,.19),transparent 64%),
+    radial-gradient(540px 400px at 17% 78%,rgba(215,255,63,.08),transparent 65%),
+    linear-gradient(180deg,transparent 0 76%,rgba(215,255,63,.04) 76% 76.12%,transparent 76.12%),
+    linear-gradient(90deg,transparent 0 62%,rgba(242,238,227,.08) 62% 62.1%,transparent 62.1%);
+  }
+  .hero:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(242,238,227,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(242,238,227,.045) 1px,transparent 1px);background-size:90px 90px;mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 72%)}
+  .hero .shell{position:relative;z-index:2}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(35px,5vw,90px);align-items:center;padding-bottom:clamp(50px,6vw,80px)}
+  .hero-copy{position:relative}
+  .hero h1{font-family:var(--display);font-weight:900;font-size:clamp(48px,7.05vw,108px);line-height:.85;letter-spacing:-.085em;margin:24px 0 30px;max-width:950px}
+  .hero h1 .strike{display:inline-block;position:relative;color:var(--lime)}
+  .hero h1 .strike:after{content:"";position:absolute;left:-.02em;right:-.03em;bottom:.02em;height:.095em;background:var(--orange);transform:rotate(-1.2deg);opacity:.96}
+  .hero-lead{max-width:590px;color:rgba(242,238,227,.68);font-size:clamp(16px,1.5vw,20px);line-height:1.4;margin-bottom:30px}
+  .hero-lead strong{color:var(--paper);font-weight:700}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .button{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:48px;padding:0 18px;border:1px solid var(--line-dark);color:var(--paper);text-decoration:none;font-size:13px;font-weight:800;transition:transform .2s,background .2s,color .2s,border-color .2s}
+  .button:hover{transform:translateY(-3px)}
+  .button.primary{background:var(--orange);border-color:var(--orange);color:var(--white)}
+  .button.primary:hover{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+  .button.ghost{background:transparent}
+  .button.ghost:hover{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .button .arr{font-size:17px;line-height:0;transition:transform .2s}
+  .button:hover .arr{transform:translate(2px,-2px)}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:9px 18px;margin-top:28px;color:var(--muted)}
+  .hero-meta span{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+  .hero-meta span:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--lime);opacity:.8}
+
+  .hero-visual{position:relative;align-self:center}
+  .hero-visual:before{content:"DEMO / 2026";position:absolute;right:0;top:-28px;font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--muted)}
+  .hero-frame{position:relative;z-index:2;padding:8px;background:var(--paper);border:1px solid rgba(242,238,227,.22);box-shadow:18px 22px 0 rgba(255,90,31,.88),0 34px 80px rgba(0,0,0,.38);transform:rotate(1.4deg)}
+  .hero-frame img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;background:var(--white)}
+  .hero-frame:after{content:"01 / ПУЛЬТ";position:absolute;left:18px;bottom:-31px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted)}
+  .hero-note{position:absolute;right:-10px;bottom:-50px;z-index:3;background:var(--lime);color:var(--ink);padding:14px 17px 12px;min-width:182px;box-shadow:8px 8px 0 rgba(10,14,11,.62);transform:rotate(-2.5deg)}
+  .hero-note b{display:block;font-family:var(--display);font-size:clamp(21px,2.4vw,33px);letter-spacing:-.06em;line-height:1;font-weight:900}
+  .hero-note span{display:block;font-family:var(--mono);font-size:8px;line-height:1.4;letter-spacing:.07em;text-transform:uppercase;margin-top:5px;max-width:130px}
+  .hero-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-dark);border-top:1px solid var(--line-dark);border-bottom:1px solid var(--line-dark);position:relative;z-index:3}
+  .hero-kpi{background:var(--ink);padding:17px 18px 15px}
+  .hero-kpi b{display:block;font-family:var(--display);font-size:clamp(17px,2vw,26px);letter-spacing:-.06em;line-height:1;font-weight:800}
+  .hero-kpi span{display:block;color:var(--muted);font-family:var(--mono);font-size:8px;letter-spacing:.09em;text-transform:uppercase;margin-top:7px;line-height:1.35}
+  .ticker{overflow:hidden;background:var(--orange);color:var(--ink);border-top:1px solid rgba(10,14,11,.2);border-bottom:1px solid rgba(10,14,11,.2);position:relative;z-index:3}
+  .ticker-track{display:flex;width:max-content;animation:marquee 34s linear infinite}
+  .ticker-track:hover{animation-play-state:paused}
+  .ticker-list{display:flex;align-items:center;gap:26px;padding:11px 0;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+  .ticker-list span{display:inline-flex;align-items:center;gap:26px}
+  .ticker-list span:after{content:"✳";font-size:14px;opacity:.7}
+  @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .scroll-cue{position:absolute;right:var(--pad);bottom:110px;z-index:4;display:flex;align-items:center;gap:9px;writing-mode:vertical-rl;font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .scroll-cue:after{content:"";width:1px;height:40px;background:var(--orange);display:block;margin:0 auto}
+
+  /* pain */
+  .pain{background:var(--ink-2);color:var(--paper)}
+  .pain .section-head .label{border-color:var(--line-dark)}
+  .pain .section-head h2 em{color:var(--lime)}
+  .pain .section-head p{color:rgba(242,238,227,.61)}
+  .pain .section-head p strong{color:var(--paper)}
+  .loss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-dark);border:1px solid var(--line-dark)}
+  .loss{background:var(--ink-2);padding:clamp(22px,3vw,40px);min-height:260px;position:relative;overflow:hidden}
+  .loss:after{content:attr(data-index);position:absolute;right:18px;top:16px;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.1em}
+  .loss-num{display:block;font-family:var(--display);font-size:clamp(44px,6.3vw,91px);line-height:.9;letter-spacing:-.085em;font-weight:800;color:var(--orange);margin-bottom:28px}
+  .loss:nth-child(2) .loss-num{color:var(--lime)}
+  .loss h3{font-family:var(--display);font-size:clamp(17px,1.7vw,25px);line-height:1.05;letter-spacing:-.055em;font-weight:700;margin:0 0 10px;max-width:250px}
+  .loss p{color:rgba(242,238,227,.58);font-size:14px;line-height:1.4;margin:0;max-width:260px}
+  .pullquote{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin:clamp(40px,5vw,70px) 0 0;padding-top:25px;border-top:1px solid var(--line-dark);font-family:var(--display);font-size:clamp(20px,2.6vw,39px);line-height:1.03;letter-spacing:-.06em;max-width:1000px}
+  .pullquote:before{content:"“";font-family:Georgia,serif;font-size:clamp(56px,7vw,110px);line-height:.7;color:var(--orange);font-style:italic}
+  .small-note{color:var(--muted);font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.04em;margin-top:22px;max-width:680px}
+
+  /* product flow */
+  .product{background:var(--paper)}
+  .product .section-head h2 em{color:var(--orange)}
+  .pipeline{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:clamp(42px,6vw,80px)}
+  .step{background:var(--paper);padding:20px 16px 24px;min-height:170px;position:relative;transition:background .2s,color .2s}
+  .step:hover{background:var(--ink);color:var(--paper)}
+  .step:hover .step-num{color:var(--orange)}
+  .step:hover .step-arrow{color:var(--lime)}
+  .step-num{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted-dark);display:block;margin-bottom:36px;transition:color .2s}
+  .step h3{font-family:var(--display);font-size:clamp(15px,1.45vw,21px);line-height:1.03;letter-spacing:-.055em;font-weight:700;margin:0 0 8px}
+  .step p{font-size:12px;line-height:1.35;color:var(--muted-dark);margin:0;transition:color .2s}
+  .step:hover p{color:rgba(242,238,227,.58)}
+  .step-arrow{position:absolute;right:12px;top:17px;color:var(--orange);font-size:20px;line-height:1;transition:color .2s}
+  .feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+  .feature{background:var(--paper);padding:20px 17px 22px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+  .feature .num{font-family:var(--mono);font-size:9px;color:var(--orange);letter-spacing:.1em}
+  .feature h3{font-family:var(--display);font-size:14px;line-height:1.1;letter-spacing:-.04em;font-weight:700;margin:0 0 6px}
+  .feature p{font-size:12px;line-height:1.35;color:var(--muted-dark);margin:0}
+  .clean-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 30px}
+  .clean-list li{position:relative;padding:12px 0 12px 20px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+  .clean-list li:before{content:"↗";position:absolute;left:0;top:10px;color:var(--orange);font-size:14px}
+
+  /* screens */
+  .screens{background:var(--ink);color:var(--paper)}
+  .screens .section-head .label{border-color:var(--line-dark)}
+  .screens .section-head h2 em{color:var(--lime)}
+  .screens .section-head p{color:rgba(242,238,227,.61)}
+  .screen-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.6vw,22px);align-items:start}
+  .screen{grid-column:span 6;margin:0;position:relative}
+  .screen.wide{grid-column:span 7}
+  .screen.tall{grid-column:span 5}
+  .screen-image{background:var(--paper);padding:7px;border:1px solid var(--line-dark);box-shadow:0 18px 48px rgba(0,0,0,.3);overflow:hidden}
+  .screen-image img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left;transform:scale(1.01);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .screen:hover .screen-image img{transform:scale(1.045)}
+  .screen figcaption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding-top:11px}
+  .screen figcaption .n{font-family:var(--mono);font-size:9px;color:var(--orange);letter-spacing:.08em}
+  .screen figcaption b{display:block;font-family:var(--display);font-size:13px;line-height:1.15;letter-spacing:-.04em;font-weight:700}
+  .screen figcaption span{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:3px}
+  .screen-grid .screen:nth-child(3){grid-column:span 5}
+  .screen-grid .screen:nth-child(4){grid-column:span 7}
+  .text-link{display:inline-flex;align-items:center;gap:10px;margin-top:clamp(28px,4vw,48px);color:var(--lime);text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid rgba(215,255,63,.4);padding-bottom:5px}
+  .text-link:hover{color:var(--orange);border-color:var(--orange)}
+
+  /* fleet */
+  .fleet{background:var(--paper)}
+  .fleet .section-head h2 em{color:var(--orange)}
+  .vehicle-line{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 clamp(35px,5vw,60px)}
+  .vehicle-line span{border:1px solid var(--line);padding:8px 12px;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s}
+  .vehicle-line span:hover{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+  .fleet-grid{display:grid;grid-template-columns:1.2fr .8fr .8fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+  .fleet-stat{background:var(--paper);padding:clamp(22px,3vw,36px);min-height:170px;display:flex;flex-direction:column;justify-content:space-between}
+  .fleet-stat b{font-family:var(--display);font-size:clamp(35px,4.7vw,68px);line-height:.88;letter-spacing:-.08em;font-weight:800}
+  .fleet-stat span{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-dark);line-height:1.4}
+  .fleet-stat:nth-child(2) b{color:var(--orange)}
+
+  /* integrations */
+  .integration{background:var(--ink-2);color:var(--paper)}
+  .integration .section-head .label{border-color:var(--line-dark)}
+  .integration .section-head h2 em{color:var(--lime)}
+  .integration .section-head p{color:rgba(242,238,227,.61)}
+  .integration-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line-dark);border:1px solid var(--line-dark)}
+  .integration-card{background:var(--ink-2);padding:22px 19px 24px;min-height:170px}
+  .integration-card .tag{display:inline-block;font-family:var(--mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--lime);padding:4px 7px;margin-bottom:26px}
+  .integration-card h3{font-family:var(--display);font-size:16px;line-height:1.08;letter-spacing:-.05em;font-weight:700;margin:0 0 9px}
+  .integration-card p{color:rgba(242,238,227,.57);font-size:12px;line-height:1.4;margin:0}
+  .integration-note{display:flex;gap:12px;align-items:flex-start;margin-top:22px;padding-top:18px;border-top:1px solid var(--line-dark);color:var(--muted);font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.02em;max-width:850px}
+  .integration-note:before{content:"!";display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border:1px solid var(--orange);color:var(--orange);font-size:11px;font-weight:800}
+
+  /* local agent */
+  .agent{background:var(--orange);color:var(--ink);position:relative;overflow:hidden}
+  .agent:before{content:"";position:absolute;right:-10%;top:-20%;width:55%;height:140%;border:1px solid rgba(10,14,11,.16);border-radius:50%;pointer-events:none}
+  .agent .section-head .label{border-color:rgba(10,14,11,.35);color:rgba(10,14,11,.58)}
+  .agent .section-head h2{position:relative;z-index:1}
+  .agent .section-head h2 em{color:var(--white)}
+  .agent .section-head p{color:rgba(10,14,11,.68)}
+  .agent-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(30px,5vw,80px);align-items:start;position:relative;z-index:1}
+  .agent-copy{max-width:560px}
+  .agent-badge{display:inline-flex;align-items:center;gap:9px;background:var(--ink);color:var(--lime);padding:7px 10px;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:22px}
+  .agent-badge i{width:6px;height:6px;border-radius:50%;background:var(--lime);display:inline-block}
+  .agent-copy p{font-size:clamp(16px,1.5vw,20px);line-height:1.4;color:rgba(10,14,11,.75);max-width:510px}
+  .agent-list{list-style:none;padding:0;margin:27px 0}
+  .agent-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid rgba(10,14,11,.22)}
+  .agent-list li:last-child{border-bottom:1px solid rgba(10,14,11,.22)}
+  .agent-list .n{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:rgba(10,14,11,.58);padding-top:3px}
+  .agent-list b{display:block;font-family:var(--display);font-size:14px;line-height:1.1;letter-spacing:-.04em;margin-bottom:3px}
+  .agent-list span{display:block;font-size:12px;line-height:1.35;color:rgba(10,14,11,.66)}
+  .agent-shot{background:var(--ink);padding:7px;border:1px solid rgba(10,14,11,.25);box-shadow:13px 15px 0 rgba(10,14,11,.2);transform:rotate(-1.4deg)}
+  .agent-shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+  .agent-download{display:flex;flex-wrap:wrap;align-items:center;gap:11px 15px;margin-top:24px}
+  .agent-download a{display:inline-flex;align-items:center;gap:9px;background:var(--ink);color:var(--lime);text-decoration:none;padding:12px 14px;font-size:12px;font-weight:800;border:1px solid var(--ink);transition:background .2s,color .2s,transform .2s}
+  .agent-download a:hover{background:var(--lime);color:var(--ink);transform:translateY(-2px)}
+  .agent-download>span{font-family:var(--mono);font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:rgba(10,14,11,.58)}
+  .agent-foot{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;color:rgba(10,14,11,.6);font-family:var(--mono);font-size:8px;line-height:1.4;letter-spacing:.06em;text-transform:uppercase}
+  .agent-foot span:before{content:"●";margin-right:6px;color:var(--ink)}
+
+  /* pricing */
+  .pricing{background:var(--paper)}
+  .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+  .price-card{background:var(--paper);padding:clamp(22px,3vw,34px);min-height:330px;display:flex;flex-direction:column;position:relative;transition:background .2s,color .2s}
+  .price-card:hover{background:var(--ink);color:var(--paper)}
+  .price-card:hover .price-label,.price-card:hover .price-limit,.price-card:hover .price-card li{color:rgba(242,238,227,.62)}
+  .price-card:hover .price-value{color:var(--lime)}
+  .price-card.featured{background:var(--ink);color:var(--paper)}
+  .price-card.featured .price-label,.price-card.featured .price-limit,.price-card.featured li{color:rgba(242,238,227,.62)}
+  .price-card.featured .price-value{color:var(--lime)}
+  .price-label{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-dark);margin-bottom:28px}
+  .price-value{font-family:var(--display);font-size:clamp(24px,3vw,42px);line-height:.9;letter-spacing:-.075em;font-weight:800;margin-bottom:8px;transition:color .2s}
+  .price-value small{font-family:var(--body);font-size:12px;letter-spacing:0;font-weight:600;color:inherit;opacity:.65}
+  .price-limit{font-size:12px;color:var(--muted-dark);margin:0 0 22px}
+  .price-card ul{list-style:none;padding:0;margin:auto 0 0;display:flex;flex-direction:column;gap:8px;border-top:1px solid currentColor;padding-top:16px}
+  .price-card li{font-size:12px;line-height:1.35;color:var(--muted-dark);position:relative;padding-left:17px}
+  .price-card li:before{content:"↗";position:absolute;left:0;top:0;color:var(--orange);font-size:12px}
+  .price-note{margin-top:16px;color:var(--muted-dark);font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.02em}
+
+  /* final */
+  .final{background:var(--ink);color:var(--paper);position:relative;overflow:hidden;padding:clamp(70px,9vw,130px) 0 45px}
+  .final:before{content:"";position:absolute;right:-7%;bottom:-35%;width:80vw;height:80vw;max-width:1000px;max-height:1000px;border:1px solid rgba(242,238,227,.08);border-radius:50%;pointer-events:none}
+  .final:after{content:"10";position:absolute;right:-.04em;bottom:-.22em;font-family:var(--display);font-size:clamp(300px,48vw,800px);line-height:.7;font-weight:900;letter-spacing:-.13em;color:rgba(242,238,227,.035);pointer-events:none}
+  .final .shell{position:relative;z-index:1}
+  .final h2{font-family:var(--display);font-size:clamp(48px,8.3vw,126px);line-height:.84;letter-spacing:-.09em;font-weight:900;max-width:1000px;margin:0 0 30px}
+  .final h2 em{color:var(--orange);font-style:normal}
+  .final h2 .ten{color:var(--lime)}
+  .final p{color:rgba(242,238,227,.62);max-width:570px;font-size:18px;line-height:1.4}
+  .final-actions{display:flex;flex-wrap:wrap;gap:11px;align-items:center;margin:31px 0 50px}
+  .contact-line{display:flex;flex-wrap:wrap;gap:12px 32px;padding-top:19px;border-top:1px solid var(--line-dark);color:var(--muted);font-family:var(--mono);font-size:9px;line-height:1.5;letter-spacing:.04em}
+  .contact-line b{color:var(--paper);font-weight:500}
+  .contact-line a{color:var(--lime);text-decoration:none}
+  .contact-line a:hover{color:var(--orange)}
+  .footer{display:flex;justify-content:space-between;gap:24px;padding-top:30px;color:#6d776e;font-size:10px;line-height:1.45;max-width:900px}
+  .footer b{color:var(--paper)}
+
+  [data-reveal]{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.65,.2,1),transform .75s cubic-bezier(.2,.65,.2,1)}
+  [data-reveal].is-visible{opacity:1;transform:none}
+  [data-reveal][data-delay="1"]{transition-delay:.08s}
+  [data-reveal][data-delay="2"]{transition-delay:.16s}
+  [data-reveal][data-delay="3"]{transition-delay:.24s}
+
+  @media (max-width:1100px){
+    .nav-links a:not(.nav-cta){display:none}
+    .hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,.88fr);gap:35px}
+    .hero h1{font-size:clamp(48px,7.1vw,100px)}
+    .hero-note{right:-4px;bottom:-38px}
+    .scroll-cue{display:none}
+    .feature-grid{grid-template-columns:repeat(2,1fr)}
+    .integration-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:760px){
+    body{font-size:16px}
+    .nav-in{min-height:60px;gap:12px}
+    .brand b{font-size:10px}.brand small{font-size:7px}
+    .nav-cta{font-size:10px;padding:9px 10px;margin-left:auto}
+    .section-head{grid-template-columns:1fr;gap:17px}
+    .section-head .label{padding-top:0;border-top:0;font-size:9px}
+    .section-head h2{font-size:clamp(35px,11vw,64px)}
+    .hero{padding-top:35px}
+    .hero-grid{grid-template-columns:1fr;gap:42px}
+    .hero h1{font-size:clamp(43px,13vw,76px);margin-top:20px}
+    .hero-lead{font-size:16px}
+    .hero-visual{margin:9px 9px 0}
+    .hero-frame{transform:rotate(.8deg);box-shadow:10px 12px 0 rgba(255,90,31,.9),0 25px 45px rgba(0,0,0,.35)}
+    .hero-note{right:-5px;bottom:-39px;min-width:150px;padding:10px 12px}
+    .hero-note b{font-size:22px}
+    .hero-kpis{grid-template-columns:1fr;gap:1px}
+    .hero-kpi{display:flex;align-items:baseline;gap:12px;justify-content:space-between;padding:12px 14px}
+    .hero-kpi span{margin-top:0;text-align:right}
+    .ticker-list{gap:19px;padding:9px 0;font-size:8px}
+    .ticker-list span{gap:19px}
+    .loss-grid,.pipeline,.feature-grid,.integration-grid,.fleet-grid,.price-grid{grid-template-columns:1fr}
+    .loss{min-height:0}
+    .loss-num{margin-bottom:20px}
+    .pipeline{border:0;background:transparent;gap:1px}
+    .step{min-height:0;border:1px solid var(--line);padding:16px 14px}
+    .step-num{margin-bottom:22px}
+    .step:hover{background:var(--paper);color:var(--ink)}
+    .feature{padding:16px 14px;min-height:0}
+    .clean-list{grid-template-columns:1fr}
+    .screen-grid{display:flex;flex-direction:column;gap:26px}
+    .screen,.screen.wide,.screen.tall,.screen-grid .screen:nth-child(3),.screen-grid .screen:nth-child(4){width:100%;grid-column:auto}
+    .agent-grid{grid-template-columns:1fr;gap:35px}
+    .agent-shot{transform:rotate(-.7deg)}
+    .price-card{min-height:0}
+    .final{padding-bottom:30px}
+    .final h2{font-size:clamp(43px,13vw,78px)}
+    .final p{font-size:16px}
+    .footer{display:block}
+    .footer span{display:block;margin-top:10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    [data-reveal]{opacity:1;transform:none}
+  }
+
+  @page{size:A4;margin:0}
+  @media print{
+    html,body{background:var(--paper)}
+    body:before,.nav,.ticker,.scroll-cue,.hero:before,.hero:after,.final:before,.final:after{display:none!important}
+    .shell{width:100%;padding:0 13mm}
+    .section,.hero,.final{padding:16mm 0!important;break-after:page}
+    .hero{min-height:0}
+    .hero-grid{grid-template-columns:1.04fr .96fr;gap:10mm}
+    .hero h1{font-size:58pt}
+    .hero-frame{box-shadow:7mm 7mm 0 var(--orange)}
+    .hero-note{box-shadow:3mm 3mm 0 rgba(10,14,11,.6)}
+    .section-head h2{font-size:40pt}
+    .section-head{margin-bottom:9mm}
+    .actions,.button,.text-link{display:none!important}
+    .loss-grid,.pipeline,.feature-grid,.integration-grid,.screen-grid,.fleet-grid,.price-grid,.agent-grid{break-inside:avoid}
+    .screen-grid{grid-template-columns:repeat(2,1fr)}
+    .screen,.screen.wide,.screen.tall,.screen-grid .screen:nth-child(3),.screen-grid .screen:nth-child(4){grid-column:auto}
+    .screen-image{box-shadow:none}
+    .agent{background:var(--orange)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pain,.screens,.integration,.final,.nav{ -webkit-print-color-adjust:exact;print-color-adjust:exact }
+    .footer{font-size:8pt}
+    [data-reveal]{opacity:1!important;transform:none!important}
+  }
+</style>
+<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body id="top">
+<a class="skip" href="#main">К содержанию</a>
+<div aria-hidden="true" style="position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.055;background-image:url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>
+
+<header class="nav">
+  <div class="shell nav-in">
+    <a class="brand" href="#top" aria-label="Автопарк Контроль — на главную">
+      <span class="brand-mark">АК</span>
+      <span><b>Автопарк<br>Контроль</b><small>пульт управления · 2026</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Разделы презентации">
+      <a href="#pain">Проблема</a>
+      <a href="#product">Продукт</a>
+      <a href="#screens">Экраны</a>
+      <a href="#agent">Локальный агент</a>
+      <a href="#prices">Тарифы</a>
+      <a class="nav-cta" href="demo-krsk-2026.html" target="_blank" rel="noopener">Демо <span>↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> Красноярск / автопарки 5–50 машин / 2026</p>
+          <h1 id="hero-title" data-reveal>АВТОПАРК<br>БЕЗ <span class="strike">СЛЕПЫХ</span><br>ЗОН.</h1>
+          <p class="hero-lead" data-reveal data-delay="1">Рейсы, топливо, склад, сервис, водители, прибыль и налоги — <strong>в одном контуре</strong>. Не набор таблиц, а пульт, по которому видно, что происходит с каждой машиной.</p>
+          <div class="actions" data-reveal data-delay="2">
+            <a class="button primary" href="demo-krsk-2026.html" target="_blank" rel="noopener">Открыть новое демо <span class="arr">↗</span></a>
+            <a class="button ghost" href="#contact">10 минут с Владимиром <span class="arr">↓</span></a>
+          </div>
+          <div class="hero-meta" data-reveal data-delay="3">
+            <span>демо без входа</span><span>ПК и телефон</span><span>реальная база не подключена</span>
+          </div>
+        </div>
+        <div class="hero-visual" data-reveal data-delay="2">
+          <div class="hero-frame">
+            <img src="pitch-assets/dashboard.jpg" alt="Дашборд Автопарк Контроль: пробег, топливо, доход, прибыль и напоминания" width="1600" height="1000">
+          </div>
+          <div class="hero-note"><b>71 301 ₽</b><span>прибыль до выплат · ноябрь</span></div>
+        </div>
+      </div>
+      <div class="hero-kpis" aria-label="Показатели демо">
+        <div class="hero-kpi"><b>37</b><span>рейсов в демо</span></div>
+        <div class="hero-kpi"><b>4</b><span>машины в парке</span></div>
+        <div class="hero-kpi"><b>1С / Excel</b><span>выгрузка и обмен</span></div>
+      </div>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <div class="ticker-list"><span>пробег парка 911 200 км</span><span>топливо 690 л</span><span>доход 94 200 ₽</span><span>прибыль 71 301 ₽</span><span>37 рейсов</span><span>4 машины</span></div>
+        <div class="ticker-list"><span>пробег парка 911 200 км</span><span>топливо 690 л</span><span>доход 94 200 ₽</span><span>прибыль 71 301 ₽</span><span>37 рейсов</span><span>4 машины</span></div>
+      </div>
+    </div>
+    <div class="scroll-cue" aria-hidden="true">листайте вниз</div>
+  </section>
+
+  <section class="section pain" id="pain" aria-labelledby="pain-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">01 / проблема</div>
+        <div>
+          <h2 id="pain-title" data-reveal>Деньги не теряются.<br>Они просто <em>не видны.</em></h2>
+          <p data-reveal data-delay="1">Когда рейс, чек, склад и зарплата живут в разных местах, собственник видит только общую сумму. А решение нужно <strong>по каждой машине.</strong></p>
+        </div>
+      </div>
+      <div class="loss-grid">
+        <article class="loss" data-index="01" data-reveal>
+          <span class="loss-num">06:00</span>
+          <h3>в неделю на сверку</h3>
+          <p>Пробег, чеки, зарплаты. Пример из пилота: 5 машин и 3 водителя.</p>
+        </article>
+        <article class="loss" data-index="02" data-reveal data-delay="1">
+          <span class="loss-num">2–3</span>
+          <h3>чека теряются</h3>
+          <p>Заправка «на глаз», чек в переписке — расход не сходится.</p>
+        </article>
+        <article class="loss" data-index="03" data-reveal data-delay="2">
+          <span class="loss-num">0</span>
+          <h3>быстрых ответов</h3>
+          <p>Сколько заработала машина? Где перерасход? Что не закрыто?</p>
+        </article>
+      </div>
+      <div class="pullquote" data-reveal>Если цифры живут в трёх местах, решение принимается по четвёртой версии.</div>
+      <p class="small-note">Цифры — пример из пилота, а не обещание для каждого парка. В каждом бизнесе свой процесс.</p>
+    </div>
+  </section>
+
+  <section class="section product" id="product" aria-labelledby="product-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">02 / продукт</div>
+        <div>
+          <h2 id="product-title" data-reveal>Один контур.<br>От рейса до <em>отчёта.</em></h2>
+          <p data-reveal data-delay="1">Не «ещё одна программа», а последовательность, в которой ничего не теряется: <strong>сделал → записал → увидел → решил.</strong></p>
+        </div>
+      </div>
+      <div class="pipeline" data-reveal>
+        <article class="step"><span class="step-num">01</span><span class="step-arrow">↗</span><h3>Рейсы</h3><p>Дата, машина, водитель, маршрут, доход и бензин.</p></article>
+        <article class="step"><span class="step-num">02</span><span class="step-arrow">↗</span><h3>Топливо</h3><p>Заправки, расход, норма и ручной контроль.</p></article>
+        <article class="step"><span class="step-num">03</span><span class="step-arrow">↗</span><h3>Склад</h3><p>Остатки, минимумы, приход и списание.</p></article>
+        <article class="step"><span class="step-num">04</span><span class="step-arrow">↗</span><h3>Сервис</h3><p>ТО, запчасти, работы и напоминания.</p></article>
+        <article class="step"><span class="step-num">05</span><span class="step-arrow">↗</span><h3>Деньги</h3><p>Прибыль по машине, организации и водителю.</p></article>
+        <article class="step"><span class="step-num">06</span><span class="step-arrow">↗</span><h3>Отчёт</h3><p>CSV/Excel, 1С и понятная картина месяца.</p></article>
+      </div>
+      <div class="feature-grid">
+        <article class="feature" data-reveal><span class="num">01</span><div><h3>Дашборд</h3><p>Пробег, топливо, доход и расход — на одном экране.</p></div></article>
+        <article class="feature" data-reveal data-delay="1"><span class="num">02</span><div><h3>Машины</h3><p>Фургоны, грузовики, легковые, автобусы и спецтехника.</p></div></article>
+        <article class="feature" data-reveal data-delay="2"><span class="num">03</span><div><h3>Водители</h3><p>Права, сроки, допуск, оплата и налоги.</p></div></article>
+        <article class="feature" data-reveal data-delay="3"><span class="num">04</span><div><h3>Склад</h3><p>Видно, что заканчивается, до того как встал рейс.</p></div></article>
+        <article class="feature" data-reveal><span class="num">05</span><div><h3>Сервис</h3><p>История ремонтов и напоминания по пробегу.</p></div></article>
+        <article class="feature" data-reveal data-delay="1"><span class="num">06</span><div><h3>Налоги 2026</h3><p>УСН 6/15%, НДС 22%, лимиты и взносы.</p></div></article>
+        <article class="feature" data-reveal data-delay="2"><span class="num">07</span><div><h3>Организации</h3><p>ИП и ООО: доходы, расходы и разбивка рейсов.</p></div></article>
+        <article class="feature" data-reveal data-delay="3"><span class="num">08</span><div><h3>Бэкапы</h3><p>Облако, локальная копия и импорт JSON.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section screens" id="screens" aria-labelledby="screens-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">03 / экраны</div>
+        <div>
+          <h2 id="screens-title" data-reveal>Не обещания.<br><em>Экраны.</em></h2>
+          <p data-reveal data-delay="1">Новое демо с реальными сценариями: рейсы, топливо, склад, водители, отчёты и локальная копия. <strong>Открывается без установки.</strong></p>
+        </div>
+      </div>
+      <div class="screen-grid">
+        <figure class="screen wide" data-reveal>
+          <div class="screen-image"><img src="pitch-assets/dashboard.jpg" alt="Экран дашборда с прибылью, пробегом и напоминаниями" loading="lazy" width="1600" height="1000"></div>
+          <figcaption><span class="n">01</span><span><b>Дашборд</b><span>Вся картина месяца: пробег, топливо, доход, расход и прибыль до выплат.</span></span></figcaption>
+        </figure>
+        <figure class="screen tall" data-reveal data-delay="1">
+          <div class="screen-image"><img src="pitch-assets/cars.jpg" alt="Экран машин: карточки транспорта и показатели" loading="lazy" width="1600" height="1000"></div>
+          <figcaption><span class="n">02</span><span><b>Машины</b><span>Каждая единица со своими деньгами, пробегом и состоянием.</span></span></figcaption>
+        </figure>
+        <figure class="screen" data-reveal>
+          <div class="screen-image"><img src="pitch-assets/reports.jpg" alt="Экран отчётов: доходы, расходы и налоги" loading="lazy" width="1600" height="1000"></div>
+          <figcaption><span class="n">03</span><span><b>Отчёты</b><span>Месяц, квартал, год; машины, организации и водители.</span></span></figcaption>
+        </figure>
+        <figure class="screen" data-reveal data-delay="1">
+          <div class="screen-image"><img src="pitch-assets/settings.jpg" alt="Настройки с локальным агентом и резервными копиями" loading="lazy" width="1600" height="1000"></div>
+          <figcaption><span class="n">04</span><span><b>Данные и бэкапы</b><span>Локальная копия, очередь сохранения и резервные копии.</span></span></figcaption>
+        </figure>
+      </div>
+      <a class="text-link" href="demo-krsk-2026.html" target="_blank" rel="noopener">Открыть демо целиком <span>↗</span></a>
+    </div>
+  </section>
+
+  <section class="section fleet" id="fleet" aria-labelledby="fleet-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">04 / парк</div>
+        <div>
+          <h2 id="fleet-title" data-reveal>Не только<br><em>Газели.</em></h2>
+          <p data-reveal data-delay="1">Фургоны, грузовики, легковые, автобусы, спецтехника. Логика одна, а карточки и расчёты подстраиваются под ваш парк.</p>
+        </div>
+      </div>
+      <div class="vehicle-line" data-reveal>
+        <span>фургон</span><span>грузовик</span><span>легковой</span><span>автобус</span><span>спецтехника</span><span>смешанный парк</span>
+      </div>
+      <div class="fleet-grid">
+        <div class="fleet-stat" data-reveal><b>5–50</b><span>машин в фокусе продукта</span></div>
+        <div class="fleet-stat" data-reveal data-delay="1"><b>1С</b><span>выгрузка рейсов и сводки в CSV</span></div>
+        <div class="fleet-stat" data-reveal data-delay="2"><b>ГЛОНАСС</b><span>базовая телеметрия, другие системы — через адаптер</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section integration" id="integrations" aria-labelledby="integration-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">05 / связи</div>
+        <div>
+          <h2 id="integration-title" data-reveal>Ваш учёт не живёт<br><em>в вакууме.</em></h2>
+          <p data-reveal data-delay="1">Данные должны доходить до бухгалтера, склада и собственника. Без ручного переписывания и «свежих» файлов в переписке.</p>
+        </div>
+      </div>
+      <div class="integration-grid">
+        <article class="integration-card" data-reveal><span class="tag">выгрузка</span><h3>1С</h3><p>Рейсы, машины и водители выгружаются в CSV. 1С загружает файл через обработку; колонки настраиваются.</p></article>
+        <article class="integration-card" data-reveal data-delay="1"><span class="tag">Excel</span><h3>Бухгалтеру</h3><p>CSV с «;» и UTF-8 BOM открывается в Excel без настройки. Отдельно — рейсы, сводка и водители.</p></article>
+        <article class="integration-card" data-reveal data-delay="2"><span class="tag">телематика</span><h3>ГЛОНАСС</h3><p>Пробег и топливо подтягиваются автоматически, если подключён трекер. Wialon, Omnicomm, Автограф и SCOUT — через адаптер.</p></article>
+        <article class="integration-card" data-reveal data-delay="3"><span class="tag">интерфейс</span><h3>Телефон и ПК</h3><p>Один вход, одна база. На телефоне — быстрый ввод и локальная копия; на ПК — отчёты и таблицы.</p></article>
+      </div>
+      <div class="integration-note">Прямая интеграция с 1С через API/ODBC — отдельный проект. В базовой версии — выгрузка CSV/Excel и загрузка в 1С вручную.</div>
+    </div>
+  </section>
+
+  <section class="section agent" id="agent" aria-labelledby="agent-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">06 / новое</div>
+        <div>
+          <h2 id="agent-title" data-reveal>Данные на телефоне.<br><em>Без токенов.</em></h2>
+          <p data-reveal data-delay="1">Локальный агент — не ChatGPT и не облачная игрушка. Спокойный автомат, который хранит копию, копит изменения и повторяет отправку, когда появляется связь.</p>
+        </div>
+      </div>
+      <div class="agent-grid">
+        <div class="agent-copy">
+          <div class="agent-badge" data-reveal><i></i> этап 1 · уже в APK 3.0</div>
+          <p data-reveal data-delay="1">Плохая связь в дороге — не повод терять рейс. Данные сначала сохраняются на устройстве, а потом уходят в облако.</p>
+          <ul class="agent-list" data-reveal data-delay="2">
+            <li><span class="n">01</span><div><b>Локальная копия</b><span>Последний снимок данных остаётся на телефоне и в «Загрузках».</span></div></li>
+            <li><span class="n">02</span><div><b>Очередь изменений</b><span>Сохранённое без сети не затирается облаком и ждёт отправки.</span></div></li>
+            <li><span class="n">03</span><div><b>Повтор при связи</b><span>Приложение возвращается в сеть — изменения уходят автоматически.</span></div></li>
+            <li><span class="n">04</span><div><b>Без токенов</b><span>Никаких платных API для базового хранения и восстановления.</span></div></li>
+          </ul>
+          <div class="agent-download"><a href="autopark-control-v3.0.apk" target="_blank" rel="noopener">Скачать APK 3.0 <span>↓</span></a><span>Android · ~190 КБ · та же подпись</span></div>
+          <div class="agent-foot"><span>работает без интернета</span><span>Android 3.0</span><span>данные не покидают устройство без синка</span></div>
+        </div>
+        <figure class="agent-shot" data-reveal data-delay="1">
+          <img src="pitch-assets/settings.jpg" alt="Настройки: локальный агент, скачать локальную копию, резервные копии" loading="lazy" width="1600" height="1000">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pricing" id="prices" aria-labelledby="prices-title">
+    <div class="shell">
+      <div class="section-head">
+        <div class="label mono">07 / тарифы</div>
+        <div>
+          <h2 id="prices-title" data-reveal>Старт без<br><em>большого чека.</em></h2>
+          <p data-reveal data-delay="1">Ориентировочные тарифы. Финальную стоимость фиксируем после демо — она зависит от числа машин и задач.</p>
+        </div>
+      </div>
+      <div class="price-grid">
+        <article class="price-card" data-reveal>
+          <div class="price-label">Старт / до 5 машин</div>
+          <div class="price-value">2 490 ₽ <small>/ мес</small></div>
+          <p class="price-limit">1 пользователь</p>
+          <ul><li>все разделы программы</li><li>хостинг включён</li><li>поддержка в чате</li></ul>
+        </article>
+        <article class="price-card featured" data-reveal data-delay="1">
+          <div class="price-label">Парк / до 15 машин</div>
+          <div class="price-value">4 990 ₽ <small>/ мес</small></div>
+          <p class="price-limit">до 3 пользователей</p>
+          <ul><li>все разделы программы</li><li>помощь с переносом данных</li><li>локальная копия на телефон</li></ul>
+        </article>
+        <article class="price-card" data-reveal data-delay="2">
+          <div class="price-label">Бизнес / до 30 машин</div>
+          <div class="price-value">8 990 ₽ <small>/ мес</small></div>
+          <p class="price-limit">до 5 пользователей</p>
+          <ul><li>все разделы программы</li><li>приоритетная поддержка</li><li>настройка отчётов</li></ul>
+        </article>
+      </div>
+      <p class="price-note">В тарифах «облако» хостинг включён. Сервер клиента, домен и администрирование — отдельно. Прямая интеграция с 1С через API — отдельный проект. Цены ориентировочные.</p>
+    </div>
+  </section>
+
+  <section class="final" id="contact" aria-labelledby="contact-title">
+    <div class="shell">
+      <p class="eyebrow" data-reveal><span class="dot"></span> без установки / 10 минут / на вашем примере</p>
+      <h2 id="contact-title" data-reveal data-delay="1"><span class="ten">10</span> минут —<br>и видно, где <em>деньги.</em></h2>
+      <p data-reveal data-delay="2">Покажу новое демо, разберу ваш процесс и честно скажу: хватит готовой программы или нужен отдельный продукт. Сначала разбор, потом решение.</p>
+      <div class="final-actions" data-reveal data-delay="3">
+        <a class="button primary" href="demo-krsk-2026.html" target="_blank" rel="noopener">Открыть демо <span class="arr">↗</span></a>
+        <a class="button ghost" href="https://max.ru/se15129408_bot" target="_blank" rel="noopener">Написать в MAX <span class="arr">↗</span></a>
+        <a class="button ghost" href="mailto:vsend15@mail.ru?subject=Автопарк%20Контроль%20—%20пилот">Письмо <span class="arr">↗</span></a>
+      </div>
+      <div class="contact-line" data-reveal>
+        <span><b>Владимир Анисимов</b> · автоматизация бизнеса</span>
+        <span><b>+7 983 502-45-66</b></span>
+        <span><a href="mailto:vsend15@mail.ru">vsend15@mail.ru</a></span>
+        <span>Красноярск · 2026</span>
+      </div>
+      <div class="footer">
+        <span><b>Демо-данные вымышленные.</b> Программа не заменяет бухгалтера; налоговые расчёты носят справочный характер. Кейс — пример из пилота, а не обещание для каждого парка.</span>
+        <span>Презентация 2026 / Автопарк Контроль</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  (() => {
+    const els = document.querySelectorAll('[data-reveal]');
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach(el => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .08, rootMargin: '0px 0px -40px 0px' });
+    els.forEach(el => io.observe(el));
+  })();
+</script>
+</body>
+</html>
