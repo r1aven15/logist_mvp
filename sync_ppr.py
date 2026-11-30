@@ -73,8 +73,8 @@ def load_env_file(path: str) -> None:
 
 class PetrolPlus:
     def __init__(self, client_id: str, client_secret: str) -> None:
-        self.client_id = client_id
-        self.client_secret = client_secret
+        self.client_id = client_id.strip().strip('"').strip("'")
+        self.client_secret = client_secret.strip().strip('"').strip("'")
         self._token = ""
         self._expires_at = 0.0
 
@@ -446,8 +446,8 @@ def main(argv: list[str] | None = None) -> int:
         print(describe_credential("PPR_CLIENT_SECRET"))
         return 0
 
-    client_id = os.getenv("PPR_CLIENT_ID", CLIENT_ID)
-    client_secret = os.getenv("PPR_CLIENT_SECRET", CLIENT_SECRET)
+    client_id = os.getenv("PPR_CLIENT_ID", CLIENT_ID).strip().strip('"').strip("'")
+    client_secret = os.getenv("PPR_CLIENT_SECRET", CLIENT_SECRET).strip().strip('"').strip("'")
     if not client_id or not client_secret:
         LOG.error("PPR_CLIENT_ID / PPR_CLIENT_SECRET are not set")
         return 2
