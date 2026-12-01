@@ -2547,7 +2547,7 @@ body.auth-locked{overflow:hidden}
    1. FIREBASE — конфигурация и ссылка на документ НЕ ИЗМЕНЕНЫ
    ============================================================ */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getFirestore, doc, setDoc, onSnapshot, getDoc, collection, query, orderBy, limit, getDocs, deleteDoc, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, onSnapshot, getDoc, collection, query, orderBy, limit, getDocs, deleteDoc, serverTimestamp, enableIndexedDbPersistence, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
@@ -2577,6 +2577,7 @@ const LOCAL_DAY_PREFIX = "autopark_cloud_day_";
 const LAST_CLOUD_BACKUP_KEY = "autopark_last_cloud_backup";
 const LAST_DEVICE_BACKUP_KEY = "autopark_last_device_backup";
 const PENDING_SAVE_KEY = "autopark_pending_save_v1";
+const PENDING_DELETES_KEY = "autopark_pending_deletes_v1";
 const CLOUD_BACKUP_INTERVAL = 6 * 60 * 60 * 1000;
 const CLOUD_BACKUP_LIMIT = 28;
 let cloudReady = false;
@@ -2858,7 +2859,6 @@ function lastClosedSalaryWeekDate() {
   date.setDate(date.getDate() - (daysSinceFriday || 7));
   return isoLocal(date);
 }
-
 function defaultSalaryWeekDate() {
   const day = parseISO(todayISO()).getDay();
   return day === 6 || day === 0 ? lastClosedSalaryWeekDate() : todayISO();
@@ -3483,7 +3483,7 @@ function normalizeState() {
     });
   }
 
-  if (!state.drivers.length && state.trips.length) {
+  if (!state.drivers.length && state.trips.length && driversReady) {
     const names = Array.from(new Set(state.trips
       .map(trip => String(trip.driver || '').trim())
       .filter(Boolean)));
@@ -3601,8 +3601,8 @@ function normalizeState() {
       driverName: String(f.driverName || driver?.name || f.driver || '').trim(),
       card: String(f.card || '').trim(),
       station: String(f.station || '').trim(),
-      liters: Math.max(0, num(f.liters)),
-      cost: Math.max(0, num(f.cost)),
+      liters: source === 'card' ? num(f.liters) : Math.max(0, num(f.liters)),
+      cost: source === 'card' ? num(f.cost) : Math.max(0, num(f.cost)),
       odometer: Math.max(0, num(f.odometer)),
       glonassLiters: f.glonassLiters === undefined || f.glonassLiters === null || f.glonassLiters === '' ? null : Math.max(0, num(f.glonassLiters)),
       source,
@@ -4091,13 +4091,145 @@ function clearPendingSave() {
   try { localStorage.removeItem(PENDING_SAVE_KEY); } catch (error) {}
 }
 
+/* --- Слияние с облаком: сохраняем только свои правки, не затирая чужие --- */
+const DRIVERS_REF = collection(db, "gazelle_app", "main_data", "drivers");
+const SYNC_ARRAYS = ['cars', 'trips', 'fuelLog', 'expenses', 'parts', 'toRecords', 'log', 'contractors', 'warehouse', 'snapshots', 'trash'];
+const SYNC_SCALARS = ['company', 'organizations', 'taxSystem', 'taxEmployees', 'taxContrib', 'ndsRate', 'isNdsPayer', 'reminderKm', 'reminderDays', 'notificationsEnabled', 'theme', 'viewMode', 'weeklyDriverRate'];
+const MAIN_DOC_LIMIT = 900000;
+let lastSyncedMain = null;
+let lastSyncedDrivers = [];
+let driversReady = false;
+let pendingDeletes = readPendingDeletes();
+
+function deepClone(value) {
+  try { return JSON.parse(JSON.stringify(value)); } catch (error) { return value; }
+}
+
+const sameRecord = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const byteLength = value => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  try { return new TextEncoder().encode(text).length; } catch (error) { return text.length; }
+};
+
+function computeDelta(baseList, localList, deletedIds = []) {
+  const baseMap = new Map((baseList || []).map(item => [item.id, item]));
+  const localMap = new Map((localList || []).map(item => [item.id, item]));
+  const changed = [];
+  localMap.forEach((item, id) => {
+    if (!baseMap.has(id) || !sameRecord(baseMap.get(id), item)) changed.push(item);
+  });
+  const deleted = (deletedIds || []).filter(id => baseMap.has(id));
+  return { changed, deleted };
+}
+
+function applyDelta(cloudList, delta) {
+  const map = new Map((cloudList || []).map(item => [item.id, item]));
+  delta.changed.forEach(item => map.set(item.id, item));
+  delta.deleted.forEach(id => map.delete(id));
+  return [...map.values()];
+}
+
+function mergeCloudIntoLocal(baseList, localList, cloudList, deletedIds = []) {
+  const baseMap = new Map((baseList || []).map(item => [item.id, item]));
+  const localMap = new Map((localList || []).map(item => [item.id, item]));
+  const touched = new Set();
+  localMap.forEach((item, id) => {
+    if (!baseMap.has(id) || !sameRecord(baseMap.get(id), item)) touched.add(id);
+  });
+  const out = new Map((cloudList || []).map(item => [item.id, item]));
+  touched.forEach(id => out.set(id, localMap.get(id)));
+  (deletedIds || []).forEach(id => out.delete(id));
+  return [...out.values()];
+}
+
+function readPendingDeletes() {
+  try { return JSON.parse(localStorage.getItem(PENDING_DELETES_KEY)) || {}; } catch (error) { return {}; }
+}
+
+function savePendingDeletes() {
+  try { localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify(pendingDeletes)); } catch (error) {}
+}
+
+function markDeleted(kind, id) {
+  if (!id) return;
+  if (!Array.isArray(pendingDeletes[kind])) pendingDeletes[kind] = [];
+  if (!pendingDeletes[kind].includes(id)) pendingDeletes[kind].push(id);
+  savePendingDeletes();
+}
+
+function mainStateWithoutDrivers(source) {
+  const copy = { ...source };
+  delete copy.drivers;
+  return copy;
+}
+
+let cloudWriteChain = Promise.resolve();
+
+function writeStateToCloud() {
+  const run = () => performCloudWrite();
+  const next = cloudWriteChain.then(run, run);
+  cloudWriteChain = next.catch(() => {});
+  return next;
+}
+
+async function performCloudWrite() {
+  const base = lastSyncedMain || {};
+  const local = mainStateWithoutDrivers(state);
+  const deltas = {};
+  SYNC_ARRAYS.forEach(key => { deltas[key] = computeDelta(base[key], local[key], pendingDeletes[key]); });
+  const scalars = {};
+  SYNC_SCALARS.forEach(key => {
+    if (!sameRecord(base[key], local[key])) scalars[key] = local[key];
+  });
+  const driversDelta = computeDelta(lastSyncedDrivers, state.drivers || [], pendingDeletes.drivers);
+
+  const merged = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(DOC_REF);
+    const cloud = snap.exists() ? { ...snap.data() } : {};
+    delete cloud.drivers;
+    const next = { ...cloud };
+    SYNC_ARRAYS.forEach(key => { next[key] = applyDelta(cloud[key], deltas[key]); });
+    Object.assign(next, scalars);
+    next.updatedAt = new Date().toISOString();
+    next.rev = (Number(cloud.rev) || 0) + 1;
+    if (byteLength(next) > MAIN_DOC_LIMIT) throw new Error('MAIN_DOC_TOO_BIG');
+    tx.set(DOC_REF, next);
+    driversDelta.changed.forEach(driver => {
+      if (byteLength(driver) > MAIN_DOC_LIMIT) {
+        const error = new Error('DRIVER_DOC_TOO_BIG');
+        error.driver = driver.name;
+        throw error;
+      }
+      tx.set(doc(DRIVERS_REF, driver.id), driver);
+    });
+    driversDelta.deleted.forEach(id => tx.delete(doc(DRIVERS_REF, id)));
+    return next;
+  });
+
+  lastSyncedMain = deepClone(mainStateWithoutDrivers(state));
+  lastSyncedDrivers = deepClone(state.drivers || []);
+  SYNC_ARRAYS.forEach(key => { if (pendingDeletes[key]?.length) delete pendingDeletes[key]; });
+  if (pendingDeletes.drivers?.length) delete pendingDeletes.drivers;
+  savePendingDeletes();
+  return true;
+}
+
+function saveErrorMessage(error) {
+  const code = String(error?.message || '');
+  if (code === 'MAIN_DOC_TOO_BIG') return 'Облако переполнено. Уменьшите фото документов в карточках машин и водителей.';
+  if (code === 'DRIVER_DOC_TOO_BIG') return `Фото прав водителя «${error.driver || ''}» слишком большое. Загрузите фото поменьше.`;
+  if (/permission|insufficient/i.test(code)) return 'Нет прав на запись в облако. Проверьте вход в аккаунт.';
+  return 'Нет связи с облаком — изменения сохранены на устройстве и отправятся позже';
+}
+
 async function flushPendingSave() {
   if (DEMO || !cloudReady || flushInFlight || saveInFlight) return false;
   const pending = readPendingSave();
   if (!pending) return true;
   flushInFlight = true;
   try {
-    await setDoc(DOC_REF, pending.state);
+    await writeStateToCloud();
     clearPendingSave();
     localDirty = false;
     cacheState('save');
@@ -4222,12 +4354,13 @@ async function saveState() {
   cacheState("pending-save");
   saveInFlight = true;
   try {
-    await setDoc(DOC_REF, state);
+    await writeStateToCloud();
     clearPendingSave();
     localDirty = false;
     cacheState("save");
     maybeDeviceBackup();
     void maybeCreateCloudBackup("auto");
+    markSaved();
   } catch (e) {
     cacheState("save-error");
     writePendingSave("save-error");
@@ -4238,6 +4371,17 @@ async function saveState() {
   } finally {
     saveInFlight = false;
   }
+}
+
+function markSaved() {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  $$('[data-sync]').forEach(el => {
+    el.dataset.state = 'saved';
+    const label = el.querySelector('span');
+    if (label) label.textContent = `Сохранено ${hhmm}`;
+    el.title = `Последнее сохранение в облако: ${hhmm}`;
+  });
 }
 
 function setSync(mode) {
@@ -4283,7 +4427,7 @@ async function saveNow() {
     setSync(DEMO ? 'demo' : (readPendingSave() ? 'pending' : (cloudReady ? 'saved' : 'cached')));
   } catch (e) {
     setSync(readPendingSave() ? 'pending' : 'error');
-    showToast('Нет связи с облаком — изменения сохранены на телефоне', 'info');
+    showToast(saveErrorMessage(e), /TOO_BIG|permission|insufficient/i.test(String(e?.message || '')) ? 'error' : 'info');
   }
 }
 
@@ -4298,43 +4442,75 @@ function startCloud(user) {
   cloudStarted = true;
   currentUser = user;
   setSync('connecting');
-  onSnapshot(DOC_REF, (docSnap) => {
-    cloudReady = true;
-    usingLocalCache = false;
-    const pending = readPendingSave();
-    if (pending?.state) {
-      state = { ...state, ...pending.state };
-      usingLocalCache = true;
-      cacheState("pending-cloud");
-      setSync("pending");
-      void flushPendingSave();
-    } else if (docSnap.exists()) {
-      if (saveInFlight || localDirty) {
-        isLoaded = true;
-        setSync('saving');
-        return;
-      }
-      const data = docSnap.data();
-      state = {
-        ...state,
-        ...data,
-        cars: Array.isArray(data.cars) ? mergeOdometerAnchors(data.cars, state.cars) : state.cars
-      };
-      cacheState("cloud");
-    } else {
-      const cached = readLocalCache();
-      if (cached) {
-        state = { ...state, ...cached.state };
-        showToast("В облаке пока нет данных. Показана локальная копия — проверьте и сохраните.", "info");
-      }
-    }
+  const finishLoad = () => {
     isLoaded = true;
     normalizeState();
     applyTheme();
     applyViewMode();
     renderAll();
-    if (!pending?.state) setSync('saved');
-    void maybeCreateCloudBackup('open');
+  };
+
+  onSnapshot(DOC_REF, (docSnap) => {
+    cloudReady = true;
+    usingLocalCache = false;
+    const data = docSnap.exists() ? { ...docSnap.data() } : {};
+    const legacyDrivers = Array.isArray(data.drivers) ? data.drivers : [];
+    delete data.drivers;
+
+    if (!isLoaded) {
+      state = { ...state, ...data };
+      isLoaded = true;
+      normalizeState();
+      lastSyncedMain = deepClone(mainStateWithoutDrivers(state));
+      lastSyncedDrivers = deepClone(state.drivers || []);
+      if (legacyDrivers.length) {
+        state.drivers = legacyDrivers;
+        lastSyncedDrivers = [];
+        Promise.all(legacyDrivers.map(driver => setDoc(doc(DRIVERS_REF, driver.id), driver)))
+          .then(() => { lastSyncedDrivers = deepClone(state.drivers || []); return saveState(); })
+          .catch(error => console.warn('Legacy drivers migration failed:', error));
+      }
+      const pending = readPendingSave();
+      if (pending?.state) {
+        state = { ...state, ...mainStateWithoutDrivers(pending.state) };
+        usingLocalCache = true;
+        cacheState("pending-cloud");
+        setSync("pending");
+        normalizeState();
+      } else if (!docSnap.exists()) {
+        const cached = readLocalCache();
+        if (cached) {
+          state = { ...state, ...mainStateWithoutDrivers(cached.state) };
+          normalizeState();
+          showToast("В облаке пока нет данных. Показана локальная копия — проверьте и сохраните.", "info");
+        }
+      }
+      applyTheme();
+      applyViewMode();
+      renderAll();
+      if (pending?.state) void flushPendingSave();
+      else setSync('saved');
+      void maybeCreateCloudBackup('open');
+      return;
+    }
+
+    if (saveInFlight) return;
+
+    const base = lastSyncedMain || {};
+    const next = { ...state };
+    SYNC_ARRAYS.forEach(key => {
+      if (data[key] === undefined) return;
+      next[key] = mergeCloudIntoLocal(base[key], state[key], data[key], pendingDeletes[key]);
+    });
+    SYNC_SCALARS.forEach(key => {
+      const changedLocally = !sameRecord(base[key], state[key]);
+      if (!changedLocally && data[key] !== undefined) next[key] = data[key];
+    });
+    state = next;
+    finishLoad();
+    lastSyncedMain = deepClone(mainStateWithoutDrivers(state));
+    if (readPendingSave() && !saveInFlight) void flushPendingSave();
+    if (!localDirty) setSync('saved');
   }, (error) => {
     if (applyCachedState('error')) {
       showToast('Нет связи с облаком. Показаны данные с устройства. Изменения сохраняются локально.', 'info');
@@ -4344,6 +4520,23 @@ function startCloud(user) {
     }
     console.error('Firestore snapshot error:', error);
   });
+
+  onSnapshot(DRIVERS_REF, (snapshot) => {
+    driversReady = true;
+    const cloudDrivers = [];
+    snapshot.forEach(docSnap => cloudDrivers.push({ ...docSnap.data(), id: docSnap.id }));
+    if (saveInFlight) return;
+    if (!isLoaded) {
+      state.drivers = cloudDrivers;
+      lastSyncedDrivers = deepClone(state.drivers || []);
+      return;
+    }
+    state.drivers = mergeCloudIntoLocal(lastSyncedDrivers, state.drivers || [], cloudDrivers, pendingDeletes.drivers);
+    normalizeState();
+    lastSyncedDrivers = deepClone(state.drivers || []);
+    renderAll();
+  }, () => {});
+
 
   onSnapshot(collection(db, 'glonass_vehicles'), snapshot => {
     glonassVehicles = {};
@@ -5031,6 +5224,7 @@ async function deleteStock(id) {
     ok: 'Удалить позицию'
   });
   if (!ok) return;
+  markDeleted('warehouse', id);
   state.warehouse = (state.warehouse || []).filter(entry => entry.id !== id);
   saveNow();
   renderAll();
@@ -5066,6 +5260,69 @@ function saveStockMove() {
   closeModal('stockMoveModal');
   renderAll();
   showToast(type === 'in' ? 'Приход сохранён' : 'Списание сохранено');
+}
+
+function fuelPendingGroups() {
+  const map = new Map();
+  (state.fuelLog || []).forEach(fill => {
+    if (fill.status !== 'pending' || fill.carId) return;
+    const key = fill.driverId || `name:${normKey(fill.driverName) || 'unknown'}`;
+    const group = map.get(key) || { key, driverId: fill.driverId || '', driverName: fill.driverName || '', rows: [] };
+    group.rows.push(fill);
+    if (!group.driverName && fill.driverName) group.driverName = fill.driverName;
+    map.set(key, group);
+  });
+  return [...map.values()].sort((a, b) => b.rows.length - a.rows.length);
+}
+
+let fuelBulkGroups = [];
+
+function fuelBulkPanelHtml(groups) {
+  if (!groups.length) return '';
+  const driverOptions = selected => `<option value="">Не выбран</option>${(state.drivers || [])
+    .map(driver => `<option value="${esc(driver.id)}"${driver.id === selected ? ' selected' : ''}>${esc(driver.name)}</option>`).join('')}`;
+  const carOptions = (state.cars || [])
+    .map(car => `<option value="${esc(car.id)}">${esc(car.name)}</option>`).join('');
+  const rows = groups.map((group, index) => `<tr>
+      <td data-label="Водитель из выгрузки">${esc(group.driverName || 'без имени')}<span class="part-sub">${group.driverId ? 'найден в списке' : 'нет в списке'}</span></td>
+      <td class="num" data-label="Заправок">${group.rows.length}</td>
+      <td class="num" data-label="Литров">${fmtLiters(sumField(group.rows, 'liters'))} л</td>
+      <td><select class="input" id="fuelBulkDriver_${index}">${driverOptions(group.driverId)}</select></td>
+      <td><select class="input" id="fuelBulkCar_${index}"><option value="">Не выбрана</option>${carOptions}</select></td>
+      <td class="num"><button class="btn btn-sm btn-primary" data-fuel-bulk-apply="${index}">Применить</button></td>
+    </tr>`).join('');
+  return `<div class="card" style="margin-bottom:12px">
+      <div class="card-head"><div><h3>Разобрать по водителям</h3><p>Выберите водителя и машину — сразу привяжутся все его неразобранные заправки</p></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr>
+        <th>Водитель из выгрузки</th><th class="num">Заправок</th><th class="num">Литров</th><th>Водитель</th><th>Машина</th><th></th>
+      </tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+}
+
+function applyFuelBulk(index) {
+  const group = fuelBulkGroups[index];
+  if (!group) return;
+  const driver = state.drivers.find(item => item.id === $(`#fuelBulkDriver_${index}`)?.value);
+  const car = state.cars.find(item => item.id === $(`#fuelBulkCar_${index}`)?.value);
+  if (!driver || !car) {
+    showToast('Выберите водителя и машину', 'error');
+    return;
+  }
+  let count = 0;
+  group.rows.forEach(row => {
+    const live = (state.fuelLog || []).find(item => item.id === row.id);
+    if (!live) return;
+    live.driverId = driver.id;
+    live.driverName = driver.name;
+    live.carId = car.id;
+    live.carName = car.name;
+    live.status = 'confirmed';
+    count++;
+  });
+  if (!driver.carId) driver.carId = car.id;
+  saveNow();
+  renderAll();
+  showToast(`Разобрано ${count} заправок: ${driver.name} · ${car.name}`, 'success');
 }
 
 function renderFuelLog() {
@@ -5146,7 +5403,8 @@ function renderFuelLog() {
     </div>`;
   }).join('');
 
-  box.innerHTML = `<div class="fuel-journal-actions" style="margin-bottom:10px">
+  fuelBulkGroups = fuelPendingGroups();
+  box.innerHTML = `${fuelBulkPanelHtml(fuelBulkGroups)}<div class="fuel-journal-actions" style="margin-bottom:10px">
       ${matched.length ? `<button class="btn btn-sm" data-fuel-confirm-all>Подтвердить готовые (${matched.length})</button>` : ''}
     </div>
     <div class="table-wrap fuel-table-wrap">
@@ -6396,7 +6654,7 @@ function applyManualOdometer(car, value, action = 'manual-edit') {
   car.odometerLog = log.slice(-20);
 }
 
-function saveCar() {
+async function saveCar() {
   if (!ensureLoaded()) return;
   let addedCar = false;
   const id = $('#carEditId').value;
@@ -6505,7 +6763,12 @@ function saveCar() {
     showToast(`Машина «${name}» добавлена. Всего ${state.cars.length}.`, 'success');
     addedCar = true;
   }
-  saveNow();
+  try {
+    await saveNow();
+  } catch (e) {
+    showToast(`Машина не сохранена: ${saveErrorMessage(e)}`, 'error');
+    return;
+  }
   closeModal('carModal');
   renderAll();
   if (addedCar) setTab('cars');
@@ -6521,13 +6784,18 @@ async function deleteCar(id) {
     ok: 'Удалить машину'
   });
   if (!ok) return;
+  markDeleted('cars', id);
   state.cars = state.cars.filter(c => c.id !== id);
-  saveNow();
   renderAll();
-  showToast('Машина удалена, история сохранена');
+  try {
+    await saveNow();
+    showToast('Машина удалена, история сохранена');
+  } catch (e) {
+    showToast(`Удаление не отправлено в облако: ${saveErrorMessage(e)}`, 'error');
+  }
 }
 
-function updateCarQuick(input) {
+async function updateCarQuick(input) {
   if (!ensureLoaded()) return;
   const car = state.cars.find(c => c.id === input.dataset.carId);
   if (!car) return;
@@ -6536,10 +6804,14 @@ function updateCarQuick(input) {
   const value = Math.max(0, num(input.value));
   if (field === 'odometer') applyManualOdometer(car, value, 'quick-set');
   else car.fuelLevel = value;
-  saveNow();
   renderCars();
   renderDashboard();
   renderReports();
+  try {
+    await saveNow();
+  } catch (e) {
+    showToast(`Не сохранено: ${saveErrorMessage(e)}`, 'error');
+  }
 }
 
 /* ============================================================
@@ -7428,6 +7700,7 @@ async function deleteToRecord(id) {
   if (!record) return;
   const ok = await askConfirm({ title: 'Удалить карточку ТО?', text: `${record.carName} · ${fmtDate(record.date)} · ${fmtMoney(toTotals(record).total)}`, ok: 'Удалить', danger: true });
   if (!ok) return;
+  markDeleted('toRecords', id);
   state.toRecords = (state.toRecords || []).filter(item => item.id !== id);
   await saveNow();
   renderAll();
@@ -7571,6 +7844,7 @@ async function deletePart(id) {
     ok: 'Удалить'
   });
   if (!ok) return;
+  markDeleted('parts', id);
   state.parts = state.parts.filter(item => item.id !== id);
   saveNow();
   renderAll();
@@ -7923,7 +8197,7 @@ async function handleDriverLicensePhoto(file, side = 'front') {
 }
 
 async function uploadDriverLicensePhoto(file, side) {
-  const compressed = await compressImage(file, 1600, 0.72);
+  const compressed = await compressImage(file, 1200, 0.6);
   const blob = await (await fetch(compressed)).blob();
   const name = `prava-${side}.jpg`;
   if (!DEMO && currentUser) {
@@ -8248,7 +8522,12 @@ async function saveDriverInner() {
   });
   driverLicenseDraft = null;
   driverLicenseFiles = { front: null, back: null };
-  saveNow();
+  try {
+    await saveNow();
+  } catch (error) {
+    showToast(`Водитель не сохранён: ${saveErrorMessage(error)}`, 'error');
+    return;
+  }
   closeModal('driverModal');
   renderAll();
 }
@@ -8263,6 +8542,7 @@ async function deleteDriver(id) {
     ok: 'Удалить водителя'
   });
   if (!ok) return;
+  markDeleted('drivers', id);
   state.drivers = state.drivers.filter(item => item.id !== id);
   (state.trips || []).forEach(trip => { if (trip.driverId === id) trip.driverId = ''; });
   saveNow();
@@ -8618,6 +8898,7 @@ async function deleteTrip(id) {
     ok: 'Удалить рейс'
   });
   if (!ok) return;
+  markDeleted('trips', id);
   state.trips = state.trips.filter(t => t.id !== id);
   saveNow();
   renderAll();
@@ -8712,6 +8993,7 @@ async function deleteFuel(id) {
     ok: 'Удалить заправку'
   });
   if (!ok) return;
+  markDeleted('fuelLog', id);
   state.fuelLog = state.fuelLog.filter(f => f.id !== id);
   saveNow();
   renderAll();
@@ -9772,6 +10054,7 @@ async function deleteContractor(id) {
     ok: 'Удалить контрагента'
   });
   if (!ok) return;
+  markDeleted('contractors', id);
   state.contractors = state.contractors.filter(c => c.id !== id);
   saveNow();
   renderAll();
@@ -10578,6 +10861,8 @@ function bindEvents() {
     if (fuelTemplate) { downloadFuelTemplate(); return; }
     const fuelMatch = event.target.closest('[data-fuel-match]');
     if (fuelMatch) { openFuelMatchModal(fuelMatch.dataset.fuelMatch); return; }
+    const fuelBulk = event.target.closest('[data-fuel-bulk-apply]');
+    if (fuelBulk) { applyFuelBulk(Number(fuelBulk.dataset.fuelBulkApply)); return; }
     const assignCard = event.target.closest('[data-assign-card]');
     if (assignCard) { openCardAssignModal(assignCard.dataset.assignCard); return; }
     const fuelConfirm = event.target.closest('[data-fuel-confirm]');
@@ -11289,7 +11574,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v42';
+const APP_VERSION = 'v44';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {

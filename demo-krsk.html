@@ -2847,7 +2847,6 @@ function lastClosedSalaryWeekDate() {
   date.setDate(date.getDate() - (daysSinceFriday || 7));
   return isoLocal(date);
 }
-
 function defaultSalaryWeekDate() {
   const day = parseISO(todayISO()).getDay();
   return day === 6 || day === 0 ? lastClosedSalaryWeekDate() : todayISO();
