@@ -3782,12 +3782,18 @@ function queueOdometerAnchorSave() {
   }, 400);
 }
 
+function carHasManualOdometer(car) {
+  if (car?.odometerSync?.source === 'manual') return true;
+  const log = Array.isArray(car?.odometerLog) ? car.odometerLog : [];
+  const last = log[log.length - 1];
+  return Boolean(last && (last.action === 'manual-edit' || last.action === 'created'));
+}
+
 function applyCanonicalOdometerAnchor(car) {
   const anchor = car?.id ? odometerAnchors[car.id] : null;
   if (!anchor || !hasNumber(anchor.base)) return false;
   const base = num(anchor.base);
-  const sync = car.odometerSync;
-  if (sync?.source === 'manual') return false;
+  if (carHasManualOdometer(car)) return false;
   car.odometerSync = {
     base,
     telemetryOdometer: hasNumber(anchor.telemetryOdometer) ? num(anchor.telemetryOdometer) : (sync?.telemetryOdometer ?? null),
