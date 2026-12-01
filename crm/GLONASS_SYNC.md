@@ -119,3 +119,10 @@ nohup crm/glonass_loop.sh >/dev/null 2>&1 &
 - Причина: `sync_glonass.py` писал `glonass_vehicles.odometer` в `gazelle_app/main_data.cars[].odometer`. Это не база спидометра, а накопленный пробег ГЛОНАСС, поэтому ручная база затиралась.
 - Исправление: синк больше не трогает `cars[].odometer`; приложение хранит ручную базу в `odometerSync.base`, а телеметрию — в `odometerSync.telemetryOdometer`.
 - Для уже испорченных данных: `python3 crm/repair_odometer.py --apply --base <id>=<реальный пробег> --anchor <id>=<телеметрия>`.
+
+## v46: отдельное хранилище якорей
+
+- Канонические базы лежат в `gazelle_app/odometer_anchors` по `car.id`: `{base, telemetryOdometer, setAt, source}`.
+- Приложение читает этот документ и применяет якоря поверх `main_data.cars[].odometerSync`. Поэтому даже старый Render/старый клиент, который снова запишет в `cars[].odometer` дневной пробег, не сломает отображение.
+- Ручная правка в приложении получает `source: manual` и приоритетнее канонического якоря.
+- Если в `main_data.cars[].odometer` опять появляются 325/555/1, нужно найти и остановить старого писателя (старый Render-сервис или старый клиент). Якоря уже защищают интерфейс, но `main_data` желательно держать чистым.
