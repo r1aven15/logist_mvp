@@ -1,0 +1,50 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isVersionedWriter() {
+      return request.resource.data.updatedAt is string
+        && request.resource.data.rev is int;
+    }
+
+    match /gazelle_app/main_data {
+      allow read: if signedIn();
+      allow create: if signedIn() && isVersionedWriter();
+      allow update: if signedIn()
+        && isVersionedWriter()
+        && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if false;
+
+      match /drivers/{driverId} {
+        allow read, write: if signedIn();
+      }
+
+      match /backups/{backupId} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    match /gazelle_app/odometer_anchors {
+      allow read: if signedIn();
+      allow write: if signedIn()
+        && request.resource.data.updatedAt is string;
+    }
+
+    match /gazelle_app/{document=**} {
+      allow read: if signedIn();
+    }
+
+    match /glonass_vehicles/{document=**} {
+      allow read: if signedIn();
+    }
+
+    match /glonass_sync/{document=**} {
+      allow read: if signedIn();
+    }
+  }
+}

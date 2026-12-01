@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /gazelle_app/{document=**} {
+      allow read, write: if signedIn();
+    }
+
+    match /glonass_vehicles/{document=**} {
+      allow read: if signedIn();
+    }
+
+    match /glonass_sync/{document=**} {
+      allow read: if signedIn();
+    }
+  }
+}
