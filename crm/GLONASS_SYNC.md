@@ -16,7 +16,7 @@ GitHub Actions запускает `sync_glonass.py` каждые 5 минут. R
 
 - Workflow: `.github/workflows/glonass-sync.yml`
 - Скрипт: `sync_glonass.py`
-- Что обновляет: `glonass_vehicles/*`, `glonass_sync/status` и `gazelle_app/main_data` — у машин по имени обновляются только `odometer` и `fuelLevel` (`set(..., merge=True)`). Структура документа и остальные поля не меняются.
+- Что обновляет: `glonass_vehicles/*`, `glonass_sync/status` и `gazelle_app/main_data` — у машин по имени обновляется только `fuelLevel`. Пробег в `main_data.cars[].odometer` не пишется: это ручная база спидометра, а километры ГЛОНАСС приложение прибавляет через `odometerSync`.
 - Какие машины: 6 настроенных ID — `505725,542782,550744,577075,621945,655079`.
 - Время: `GLONASS_TIMEZONE=7` (Красноярск).
 - Топливо: API отдаёт **литры**. Для 750-й (`505725`, бак 70 л) скрипт дополнительно пишет `fuelPercent`; в `GLONASS_FUEL_TANKS` указано `505725:70`.
@@ -98,7 +98,7 @@ UptimeRobot можно оставить только для сайта, но н�
 - Run `46001862659` — success; автоматический синк каждые 5 минут.
 - 27.11.2026 13:20 UTC: сырые `fuelLevel=34.05` л, `fuelPercent=48.76`; приложение показывает это значение без поправки.
 - Поправка `fuelOffset` удалена по просьбе Владимира. Режим 750-й — `liters`, сохраняется. Если датчик завышает, калибровать на стороне ГЛОНАСС.
-- `sync_glonass.py` теперь пишет и в `gazelle_app/main_data` (по имени), и в `glonass_vehicles`; запись в `main_data` идёт транзакцией и только по полям `odometer` / `fuelLevel`.
+- `sync_glonass.py` пишет в `gazelle_app/main_data` (по имени) и в `glonass_vehicles`; запись в `main_data` идёт транзакцией и только по полю `fuelLevel`. Пробег хранится в `glonass_vehicles.odometer`, а ручная база — в `cars[].odometer` + `cars[].odometerSync`.
 
 
 ## Локальный fallback
@@ -111,3 +111,11 @@ nohup crm/glonass_loop.sh >/dev/null 2>&1 &
 ```
 
 Цикл синхронизирует ГЛОНАСС каждые 5 минут. PID: `crm/.glonass_loop.pid`, лог: `crm/glonass_loop.log`.
+
+
+## Инцидент 01.12.2026: пропадал пробег
+
+- Симптом: в карточке машины оставался только сегодняшний/телеметрический пробег, введённый вручную пробег исчезал после очередного синка.
+- Причина: `sync_glonass.py` писал `glonass_vehicles.odometer` в `gazelle_app/main_data.cars[].odometer`. Это не база спидометра, а накопленный пробег ГЛОНАСС, поэтому ручная база затиралась.
+- Исправление: синк больше не трогает `cars[].odometer`; приложение хранит ручную базу в `odometerSync.base`, а телеметрию — в `odometerSync.telemetryOdometer`.
+- Для уже испорченных данных: `python3 crm/repair_odometer.py --apply --base <id>=<реальный пробег> --anchor <id>=<телеметрия>`.
