@@ -155,3 +155,16 @@ class CanonicalAnchorTests(unittest.TestCase):
         car = db.main.sets[0][0]["cars"][0]
         self.assertEqual(car["odometer"], 160000)
         self.assertEqual(car["odometerSync"]["base"], 160000)
+
+    def test_restores_anchor_without_telemetry_record(self):
+        db = _MapDB(
+            {"cars": [{"id": "glonass_741947", "name": "JAC", "odometer": 540}]},
+            {"anchors": {"glonass_741947": {"base": 510, "source": "repair"}}},
+        )
+        updated = sync_glonass.update_main_data(
+            db, _Firestore, [{"name": "Другая", "odometer": 1, "fuelLevel": 2}]
+        )
+        self.assertEqual(updated, ["JAC"])
+        car = db.main.sets[0][0]["cars"][0]
+        self.assertEqual(car["odometer"], 510)
+        self.assertEqual(car["odometerSync"]["base"], 510)
