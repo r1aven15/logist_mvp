@@ -108,6 +108,7 @@ def main() -> int:
                 "base": round(base, 2),
                 "telemetryOdometer": round(float(anchor), 2),
                 "setAt": now,
+                "source": "repair",
             }
         log = list(car.get("odometerLog") or [])
         log.append({"at": now, "action": "repair", "base": round(base, 2), "telemetryOdometer": anchor})
@@ -139,7 +140,15 @@ def main() -> int:
         transaction.set(ref, {"cars": fresh_cars}, merge=True)
 
     apply(db.transaction())
-    print("Repair written to Firestore.")
+    anchors_ref = db.collection("gazelle_app").document("odometer_anchors")
+    existing = anchors_ref.get().to_dict() or {}
+    anchors = existing.get("anchors") if isinstance(existing.get("anchors"), dict) else {}
+    for change in changes:
+        sync = change["after"].get("odometerSync")
+        if sync and sync.get("base") is not None:
+            anchors[change["id"]] = sync
+    anchors_ref.set({"anchors": anchors, "updatedAt": now}, merge=True)
+    print("Repair written to Firestore (main_data + odometer_anchors).")
     return 0
 
 

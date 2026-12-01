@@ -2563,6 +2563,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const DOC_REF = doc(db, "gazelle_app", "main_data");
+const ODOMETER_ANCHORS_REF = doc(db, "gazelle_app", "odometer_anchors");
 
 // Офлайн-кэш Firestore: последние данные остаются доступны без сети.
 enableIndexedDbPersistence(db).catch((error) => {
@@ -3041,6 +3042,8 @@ let state = {
 };
 let isLoaded = false;
 let glonassVehicles = {};
+let odometerAnchors = {};
+let odometerAnchorSaveTimer = null;
 let glonassStatus = null;
 let saveTimer = null;
 let confirmResolver = null;
@@ -3447,7 +3450,8 @@ function normalizeState() {
       odometerSync: car.odometerSync && hasNumber(car.odometerSync.base) ? {
         base: Math.max(0, num(car.odometerSync.base)),
         telemetryOdometer: hasNumber(car.odometerSync.telemetryOdometer) ? Math.max(0, num(car.odometerSync.telemetryOdometer)) : null,
-        setAt: String(car.odometerSync.setAt || '')
+        setAt: String(car.odometerSync.setAt || ''),
+        source: String(car.odometerSync.source || '')
       } : null,
       odometerLog: Array.isArray(car.odometerLog) ? car.odometerLog.slice(-20) : [],
       fuelLevel: Math.max(0, num(car.fuelLevel)),
@@ -3736,12 +3740,67 @@ function mergeOdometerAnchors(cloudCars, localCars) {
       return { ...car, odometer: Math.max(num(local.odometer), localBase), odometerSync: localSync, odometerLog: local.odometerLog || car.odometerLog };
     }
     return car;
+  }).map(car => {
+    applyCanonicalOdometerAnchor(car);
+    return car;
   });
+}
+
+function rememberOdometerAnchor(car, anchor = car?.odometerSync) {
+  if (!car?.id || !anchor || !hasNumber(anchor.base)) return false;
+  const base = num(anchor.base);
+  const current = odometerAnchors[car.id];
+  const currentBase = current && hasNumber(current.base) ? num(current.base) : null;
+  const currentAt = current ? Date.parse(current.setAt || '') || 0 : 0;
+  const anchorAt = Date.parse(anchor.setAt || '') || 0;
+  if (currentBase !== null && anchor.source !== 'manual' && (currentBase > base || (currentBase === base && currentAt > anchorAt))) return false;
+  if (currentBase !== null && anchor.source === 'manual' && currentAt > anchorAt) return false;
+  odometerAnchors[car.id] = {
+    base,
+    telemetryOdometer: hasNumber(anchor.telemetryOdometer) ? num(anchor.telemetryOdometer) : null,
+    setAt: anchor.setAt || new Date().toISOString(),
+    source: String(anchor.source || 'manual')
+  };
+  queueOdometerAnchorSave();
+  return true;
+}
+
+function queueOdometerAnchorSave() {
+  if (DEMO || !cloudReady) return;
+  clearTimeout(odometerAnchorSaveTimer);
+  odometerAnchorSaveTimer = setTimeout(async () => {
+    try {
+      const payload = { updatedAt: new Date().toISOString() };
+      Object.entries(odometerAnchors).forEach(([id, anchor]) => {
+        payload[`anchors.${id}`] = anchor;
+      });
+      await setDoc(ODOMETER_ANCHORS_REF, payload, { merge: true });
+    } catch (error) {
+      console.warn('Odometer anchor save failed:', error);
+    }
+  }, 400);
+}
+
+function applyCanonicalOdometerAnchor(car) {
+  const anchor = car?.id ? odometerAnchors[car.id] : null;
+  if (!anchor || !hasNumber(anchor.base)) return false;
+  const base = num(anchor.base);
+  const sync = car.odometerSync;
+  if (sync?.source === 'manual') return false;
+  car.odometerSync = {
+    base,
+    telemetryOdometer: hasNumber(anchor.telemetryOdometer) ? num(anchor.telemetryOdometer) : (sync?.telemetryOdometer ?? null),
+    setAt: anchor.setAt || sync?.setAt || new Date().toISOString(),
+    source: String(anchor.source || sync?.source || 'canonical')
+  };
+  car.odometer = Math.max(num(car.odometer), base);
+  return true;
 }
 
 function ensureOdometerAnchors(cars) {
   let changed = false;
   (cars || []).forEach(car => {
+    if (applyCanonicalOdometerAnchor(car)) changed = true;
     const telemetry = glonassForCar(car);
     if (!telemetry || !hasNumber(telemetry.odometer)) return;
     const telemetryOdometer = Number(telemetry.odometer);
@@ -3752,7 +3811,8 @@ function ensureOdometerAnchors(cars) {
       car.odometerSync = {
         base,
         telemetryOdometer,
-        setAt: new Date().toISOString()
+        setAt: new Date().toISOString(),
+        source: 'telemetry'
       };
       appendOdometerLog(car, { action: 'anchor-created', base, telemetryOdometer });
       changed = true;
@@ -3761,6 +3821,7 @@ function ensureOdometerAnchors(cars) {
     if (hasNumber(car.odometerSync.telemetryOdometer)) return;
     car.odometerSync.telemetryOdometer = telemetryOdometer;
     car.odometerSync.setAt = new Date().toISOString();
+    car.odometerSync.source = car.odometerSync.source || 'telemetry';
     appendOdometerLog(car, { action: 'anchor-set', base: num(car.odometerSync.base), telemetryOdometer });
     changed = true;
   });
@@ -4553,6 +4614,17 @@ function startCloud(user) {
       });
     }
     renderAll();
+  }, () => {});
+
+  onSnapshot(ODOMETER_ANCHORS_REF, snapshot => {
+    const data = snapshot.exists() ? snapshot.data() : {};
+    odometerAnchors = data.anchors && typeof data.anchors === 'object' ? data.anchors : {};
+    let changed = false;
+    (state.cars || []).forEach(car => {
+      if (applyCanonicalOdometerAnchor(car)) changed = true;
+    });
+    renderAll();
+    if (changed && isLoaded) queueSave();
   }, () => {});
 
   onSnapshot(doc(db, 'glonass_sync', 'status'), snapshot => {
@@ -6646,6 +6718,7 @@ function applyManualOdometer(car, value, action = 'manual-edit') {
   car.odometerSync = car.odometerSync || {};
   car.odometerSync.base = base;
   car.odometerSync.setAt = new Date().toISOString();
+  car.odometerSync.source = 'manual';
   const telemetry = glonassForCar(car);
   car.odometerSync.telemetryOdometer = telemetry && hasNumber(telemetry.odometer) ? num(telemetry.odometer) : null;
   const log = [...(car.odometerLog || [])];
@@ -6654,6 +6727,7 @@ function applyManualOdometer(car, value, action = 'manual-edit') {
     log.push({ at: car.odometerSync.setAt, action, base, telemetryOdometer: car.odometerSync.telemetryOdometer });
   }
   car.odometerLog = log.slice(-20);
+  rememberOdometerAnchor(car);
 }
 
 async function saveCar() {
@@ -11576,7 +11650,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v45';
+const APP_VERSION = 'v46';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
