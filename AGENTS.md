@@ -19,3 +19,5 @@
 - 27.11.2026: GitHub Actions secrets configured; GLONASS sync success (`46001862659`); auto sync every 5 min. VK secrets also set.
 
 - 27.11.2026: 750-я — данные ГЛОНАСС без поправки; последний синк 34.05 л / 48.76%. Режим карточки — литры, сохраняется. Главное — регулярное обновление; при необходимости калибровать датчик на стороне ГЛОНАСС.
+
+- 01.12.2026: **модель пробега**. `cars[].odometer` — ручная база спидометра, `glonass_vehicles[].odometer` — накопленная телеметрия, `cars[].odometerSync` — якорь `{base, telemetryOdometer, setAt}`. `sync_glonass.py` обновляет в `main_data` только `fuelLevel`; никогда не писать телеметрию в `cars[].odometer`. Для старых данных: `crm/repair_odometer.py`. Версия v45.
