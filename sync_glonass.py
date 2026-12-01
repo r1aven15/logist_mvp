@@ -3,10 +3,12 @@
 
 Reads mileage and fuel level for the configured vehicles and writes:
 - `glonass_vehicles/{vehicleId}` for the app's telemetry panel;
-- `gazelle_app/main_data` cars[].odometer / cars[].fuelLevel, matching by name,
-  so older clients and direct Firestore readers see the same raw GLONASS data.
+- `gazelle_app/main_data` cars[].fuelLevel, matching by name.
 
-The main_data write uses a merge and only touches the matched car fields.
+The car odometer is intentionally never written here. `cars[].odometer` is the
+driver's real speedometer base; the app adds the GLONASS delta through
+`cars[].odometerSync`. Overwriting that base with the GLONASS odometer made the
+car card show only the telemetry mileage and lose the entered mileage.
 
 Usage:
     python sync_glonass.py --probe        # print parsed values, no Firestore write
@@ -358,10 +360,11 @@ def update_main_data(
     firestore_module: Any,
     records: list[dict[str, Any]],
 ) -> list[str]:
-    """Merge telemetry into gazelle_app/main_data cars by name.
+    """Merge fuel telemetry into gazelle_app/main_data cars by name.
 
     Firestore stores cars as an array, so the whole array is rewritten in one
     transaction. Other document fields and unmatched cars are left untouched.
+    The odometer is deliberately not touched: it is the user's manual base.
     """
     if not records:
         return []
@@ -392,9 +395,6 @@ def update_main_data(
             if not record:
                 continue
             changed = False
-            if record.get("odometer") is not None:
-                car["odometer"] = round(float(record["odometer"]), 2)
-                changed = True
             if record.get("fuelLevel") is not None:
                 car["fuelLevel"] = round(float(record["fuelLevel"]), 2)
                 changed = True
