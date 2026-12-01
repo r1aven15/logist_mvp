@@ -355,6 +355,16 @@ def parse_dt(value: Any) -> datetime | None:
         return None
 
 
+def load_odometer_anchors(db: Any) -> dict[str, dict[str, Any]]:
+    try:
+        snapshot = db.collection("gazelle_app").document("odometer_anchors").get()
+        data = snapshot.to_dict() or {}
+        anchors = data.get("anchors")
+        return anchors if isinstance(anchors, dict) else {}
+    except Exception:
+        return {}
+
+
 def update_main_data(
     db: Any,
     firestore_module: Any,
@@ -364,11 +374,13 @@ def update_main_data(
 
     Firestore stores cars as an array, so the whole array is rewritten in one
     transaction. Other document fields and unmatched cars are left untouched.
-    The odometer is deliberately not touched: it is the user's manual base.
+    The telemetry odometer is never written. If a canonical anchor exists, it
+    restores the manual base after a stale writer.
     """
     if not records:
         return []
     ref = db.collection("gazelle_app").document("main_data")
+    anchors = load_odometer_anchors(db)
     by_name = {norm(record.get("name")): record for record in records if norm(record.get("name"))}
     by_plate = {
         norm(record.get("plate") or record.get("vehicleNumber")): record
@@ -398,6 +410,23 @@ def update_main_data(
             if record.get("fuelLevel") is not None:
                 car["fuelLevel"] = round(float(record["fuelLevel"]), 2)
                 changed = True
+            anchor = anchors.get(str(car.get("id") or ""))
+            sync = car.get("odometerSync") or {}
+            if (
+                isinstance(anchor, dict)
+                and anchor.get("base") is not None
+                and sync.get("source") != "manual"
+            ):
+                base = round(float(anchor["base"]), 2)
+                if car.get("odometer") != base or sync.get("base") != base:
+                    car["odometer"] = base
+                    car["odometerSync"] = {
+                        "base": base,
+                        "telemetryOdometer": anchor.get("telemetryOdometer"),
+                        "setAt": anchor.get("setAt") or "",
+                        "source": "repair",
+                    }
+                    changed = True
             if changed:
                 updated.append(str(car.get("name") or car.get("id") or "?"))
         if updated:
