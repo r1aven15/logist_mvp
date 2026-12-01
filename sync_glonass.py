@@ -404,10 +404,8 @@ def update_main_data(
             if not isinstance(car, dict):
                 continue
             record = by_name.get(norm(car.get("name"))) or by_plate.get(norm(car.get("plate")))
-            if not record:
-                continue
             changed = False
-            if record.get("fuelLevel") is not None:
+            if record and record.get("fuelLevel") is not None:
                 car["fuelLevel"] = round(float(record["fuelLevel"]), 2)
                 changed = True
             anchor = anchors.get(str(car.get("id") or ""))
