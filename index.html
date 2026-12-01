@@ -3448,11 +3448,7 @@ function normalizeState() {
         base: Math.max(0, num(car.odometerSync.base)),
         telemetryOdometer: hasNumber(car.odometerSync.telemetryOdometer) ? Math.max(0, num(car.odometerSync.telemetryOdometer)) : null,
         setAt: String(car.odometerSync.setAt || '')
-      } : (num(car.odometer) > 0 ? {
-        base: Math.max(0, num(car.odometer)),
-        telemetryOdometer: null,
-        setAt: String(car.odometerSync?.setAt || todayISO())
-      } : null),
+      } : null,
       odometerLog: Array.isArray(car.odometerLog) ? car.odometerLog.slice(-20) : [],
       fuelLevel: Math.max(0, num(car.fuelLevel)),
       fuelManual: Boolean(car.fuelManual),
@@ -3706,7 +3702,7 @@ function carOdometer(car) {
       }
       return Number(sync.base);
     }
-    if (num(car?.odometer) > 0) return num(car.odometer);
+    if (num(car?.odometer) > 0) return Math.max(num(car.odometer), Number(telemetry.odometer));
     return Number(telemetry.odometer);
   }
   return num(car?.odometer);
@@ -3727,14 +3723,17 @@ function mergeOdometerAnchors(cloudCars, localCars) {
     if (!local) return car;
     const cloudSync = car.odometerSync;
     const localSync = local.odometerSync;
-    if (!localSync || !hasNumber(localSync.base)) return car;
-    if (!cloudSync || !hasNumber(cloudSync.base)) {
-      return { ...car, odometer: local.odometer ?? car.odometer, odometerSync: localSync, odometerLog: local.odometerLog || car.odometerLog };
+    const cloudBase = cloudSync && hasNumber(cloudSync.base) ? num(cloudSync.base) : null;
+    const localBase = localSync && hasNumber(localSync.base) ? num(localSync.base) : null;
+    if (localBase === null) return car;
+    if (cloudBase === null || localBase > cloudBase) {
+      return { ...car, odometer: Math.max(num(local.odometer), localBase), odometerSync: localSync, odometerLog: local.odometerLog || car.odometerLog };
     }
+    if (localBase < cloudBase) return car;
     const cloudAt = Date.parse(cloudSync.setAt || '') || 0;
     const localAt = Date.parse(localSync.setAt || '') || 0;
     if (localAt > cloudAt) {
-      return { ...car, odometer: local.odometer ?? car.odometer, odometerSync: localSync, odometerLog: local.odometerLog || car.odometerLog };
+      return { ...car, odometer: Math.max(num(local.odometer), localBase), odometerSync: localSync, odometerLog: local.odometerLog || car.odometerLog };
     }
     return car;
   });
@@ -3745,24 +3744,27 @@ function ensureOdometerAnchors(cars) {
   (cars || []).forEach(car => {
     const telemetry = glonassForCar(car);
     if (!telemetry || !hasNumber(telemetry.odometer)) return;
+    const telemetryOdometer = Number(telemetry.odometer);
     if (!car.odometerSync || !hasNumber(car.odometerSync.base)) {
-      if (num(car.odometer) <= 0) return;
+      const base = Math.max(num(car.odometer), telemetryOdometer);
+      if (base <= 0) return;
+      car.odometer = base;
       car.odometerSync = {
-        base: num(car.odometer),
-        telemetryOdometer: Number(telemetry.odometer),
+        base,
+        telemetryOdometer,
         setAt: new Date().toISOString()
       };
-      appendOdometerLog(car, { action: 'anchor-created', base: num(car.odometer), telemetryOdometer: Number(telemetry.odometer) });
+      appendOdometerLog(car, { action: 'anchor-created', base, telemetryOdometer });
       changed = true;
       return;
     }
     if (hasNumber(car.odometerSync.telemetryOdometer)) return;
-    car.odometerSync.telemetryOdometer = Number(telemetry.odometer);
+    car.odometerSync.telemetryOdometer = telemetryOdometer;
     car.odometerSync.setAt = new Date().toISOString();
-    appendOdometerLog(car, { action: 'anchor-set', base: num(car.odometerSync.base), telemetryOdometer: Number(telemetry.odometer) });
+    appendOdometerLog(car, { action: 'anchor-set', base: num(car.odometerSync.base), telemetryOdometer });
     changed = true;
   });
-  if (changed) saveNow();
+  if (changed) queueSave();
 }
 
 function carFuelMode(car) {
@@ -4500,6 +4502,7 @@ function startCloud(user) {
     SYNC_ARRAYS.forEach(key => {
       if (data[key] === undefined) return;
       next[key] = mergeCloudIntoLocal(base[key], state[key], data[key], pendingDeletes[key]);
+      if (key === 'cars') next[key] = mergeOdometerAnchors(next[key], state[key]);
     });
     SYNC_SCALARS.forEach(key => {
       const changedLocally = !sameRecord(base[key], state[key]);
@@ -11573,7 +11576,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
