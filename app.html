@@ -1388,16 +1388,31 @@ body.auth-locked{overflow:hidden}
         <div class="page-head">
           <div>
             <h1>Зарплата</h1>
-            <p>Начисления водителям по рейсам за выбранный месяц</p>
+            <p>Неделя с субботы по пятницу и месячная оценка</p>
           </div>
           <div class="page-actions">
             <button class="btn" data-tab="drivers"><svg class="icon icon-sm"><use href="#i-user"/></svg> Водители</button>
             <button class="btn btn-primary" data-action="new-trip"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Новый рейс</button>
           </div>
         </div>
+        <section class="card" style="margin-bottom:16px" id="weeklyPayrollCard">
+          <div class="card-head">
+            <div><h2>Зарплата за неделю</h2><p>Расчётная неделя: суббота — пятница · 45% от дохода минус бензин</p></div>
+            <span class="badge accent" id="weeklyPayrollBadge">Последняя закрытая</span>
+          </div>
+          <div class="week-bar">
+            <button class="btn btn-sm btn-ghost" id="weeklyPayrollPrev" type="button" aria-label="Предыдущая неделя">←</button>
+            <input class="input" type="date" id="weeklyPayrollDate" aria-label="Неделя">
+            <button class="btn btn-sm btn-ghost" id="weeklyPayrollNext" type="button" aria-label="Следующая неделя">→</button>
+            <span class="week-label" id="weeklyPayrollLabel">—</span>
+            <button class="btn btn-sm" id="weeklyPayrollLast" type="button">Последняя закрытая</button>
+            <button class="btn btn-sm" data-export="weekly-payroll" type="button"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV</button>
+          </div>
+          <div id="weeklyPayroll"></div>
+        </section>
         <section class="card">
           <div class="card-head">
-            <div><h2>Расчёт выплат</h2><p>Рейсы, доход и сумма к выплате</p></div>
+            <div><h2>Месячная оценка</h2><p>Рейсы, доход и сумма к выплате за месяц</p></div>
             <div class="month-picker"><svg class="icon"><use href="#i-calendar"/></svg><input type="month" id="driverMonth" aria-label="Месяц расчёта"></div>
           </div>
           <div id="driverPayroll"></div>
@@ -1548,7 +1563,7 @@ body.auth-locked{overflow:hidden}
         </section>
         <section class="card" style="margin-bottom:16px" id="weeklySalaryCard">
           <div class="card-head">
-            <div><h2>Зарплата водителей по неделям</h2><p>Понедельник — воскресенье · 45% от дохода минус бензин</p></div>
+            <div><h2>Зарплата водителей по неделям</h2><p>Суббота — пятница · 45% от дохода минус бензин</p></div>
             <svg class="icon"><use href="#i-wallet"/></svg>
           </div>
           <div class="week-bar">
@@ -2822,7 +2837,7 @@ const WEEKLY_DRIVER_SHARE = 45;
 
 function startOfWeekISO(value = todayISO()) {
   const date = parseISO(value);
-  const offset = (date.getDay() + 6) % 7;
+  const offset = (date.getDay() + 1) % 7;
   date.setDate(date.getDate() - offset);
   return isoLocal(date);
 }
@@ -2834,7 +2849,19 @@ function endOfWeekISO(value = todayISO()) {
 }
 
 function weekRangeLabel(start, end) {
-  return `${fmtDate(start)} — ${fmtDate(end)}`;
+  const wd = iso => weekday(iso).replace(/^./, ch => ch.toUpperCase());
+  return `${wd(start)} ${fmtDate(start)} — ${wd(end)} ${fmtDate(end)}`;
+}
+
+function lastClosedSalaryWeekDate() {
+  const date = parseISO(todayISO());
+  const daysSinceFriday = (date.getDay() + 2) % 7;
+  date.setDate(date.getDate() - (daysSinceFriday || 7));
+  return isoLocal(date);
+}
+function defaultSalaryWeekDate() {
+  const day = parseISO(todayISO()).getDay();
+  return day === 6 || day === 0 ? lastClosedSalaryWeekDate() : todayISO();
 }
 
 function calculateWeeklyPay(driver, start, end) {
@@ -4676,6 +4703,7 @@ function renderAll() {
   renderSettingsFuelCards();
   renderTrips();
   renderReports();
+  renderWeeklyPayroll();
   renderTaxControls();
   const carsBadge = $('#navCarsBadge');
   const tripsBadge = $('#navTripsBadge');
@@ -5994,50 +6022,97 @@ function renderReports() {
   renderContractorReport();
 }
 
-function renderWeeklySalary() {
-  const box = $('#weeklySalary');
-  if (!box) return;
-  const input = $('#salaryWeekDate');
-  if (input && !input.value) input.value = todayISO();
-  const date = input?.value || todayISO();
-  const start = startOfWeekISO(date);
-  const end = endOfWeekISO(date);
-  const label = $('#salaryWeekLabel');
-  if (label) label.textContent = weekRangeLabel(start, end);
-  const drivers = state.drivers || [];
-  if (!drivers.length) {
-    box.innerHTML = emptyState('wallet', 'Нет водителей', 'Добавьте водителей — зарплата посчитается по рейсам за неделю', '<button class="btn btn-sm" data-tab="drivers">Перейти к водителям</button>');
-    return;
-  }
-  const rows = drivers.map(driver => {
-    const pay = calculateWeeklyPay(driver, start, end);
-    return `<tr>
-      <td data-label="Водитель"><b>${esc(driver.name)}</b><span class="part-sub">${esc(driverCarName(driver))}</span></td>
-      <td data-label="Неделя">${esc(weekRangeLabel(start, end))}</td>
-      <td class="num" data-label="Сумма рейсов">${fmtMoney(pay.income)}</td>
-      <td class="num" data-label="Бензин">${fmtMoney(pay.fuel)}</td>
-      <td class="num ${pay.net >= 0 ? 'in' : 'out'}" data-label="Чистыми">${fmtMoney(pay.net)}</td>
-      <td class="num" data-label="Доля водителя"><b>${fmtMoney(pay.driverShare)}</b><span class="part-sub">${pay.rate}%</span></td>
-      <td class="num" data-label="Доля начальства">${fmtMoney(pay.managementShare)}</td>
-    </tr>`;
-  });
-  const totals = drivers.reduce((acc, driver) => {
-    const pay = calculateWeeklyPay(driver, start, end);
+function weeklyPayrollData(start, end) {
+  const rows = (state.drivers || []).map(driver => ({
+    driver,
+    pay: calculateWeeklyPay(driver, start, end)
+  }));
+  const totals = rows.reduce((acc, row) => {
+    const pay = row.pay;
+    acc.count += pay.count;
     acc.income += pay.income;
     acc.fuel += pay.fuel;
     acc.net += pay.net;
     acc.driver += pay.driverShare;
     acc.management += pay.managementShare;
     return acc;
-  }, { income: 0, fuel: 0, net: 0, driver: 0, management: 0 });
-  box.innerHTML = `<div class="table-wrap responsive-wrap">
+  }, { count: 0, income: 0, fuel: 0, net: 0, driver: 0, management: 0 });
+  return { rows, totals };
+}
+
+function weeklyPayrollSummaryHtml(data) {
+  const totals = data.totals;
+  return `<div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat"><span>К выплате водителям</span><b>${fmtMoney(totals.driver)}</b></div>
+    <div class="stat"><span>Рейсов</span><b>${fmtNum(totals.count)}</b></div>
+    <div class="stat"><span>Доход</span><b>${fmtMoney(totals.income)}</b></div>
+    <div class="stat"><span>Топливо</span><b>${fmtMoney(totals.fuel)}</b></div>
+    <div class="stat"><span>Чистыми</span><b>${fmtMoney(totals.net)}</b></div>
+  </div>`;
+}
+
+function weeklyPayrollTableHtml(data, start, end) {
+  const rows = data.rows.map(({ driver, pay }) => `<tr>
+      <td data-label="Водитель"><b>${esc(driver.name)}</b><span class="part-sub">${esc(driverCarName(driver))}</span></td>
+      <td class="num" data-label="Рейсов">${fmtNum(pay.count)}</td>
+      <td class="num" data-label="Доход">${fmtMoney(pay.income)}</td>
+      <td class="num" data-label="Топливо">${fmtMoney(pay.fuel)}</td>
+      <td class="num ${pay.net >= 0 ? 'in' : 'out'}" data-label="Чистыми">${fmtMoney(pay.net)}</td>
+      <td class="num" data-label="К выплате"><b>${fmtMoney(pay.driverShare)}</b><span class="part-sub">${pay.rate}%</span></td>
+      <td class="num" data-label="Компании">${fmtMoney(pay.managementShare)}</td>
+    </tr>`).join('');
+  const totals = data.totals;
+  return `<div class="table-wrap responsive-wrap">
     <table class="data-table responsive-table">
-      <thead><tr><th>Водитель</th><th>Неделя</th><th class="num">Сумма рейсов</th><th class="num">Бензин</th><th class="num">Чистыми</th><th class="num">Доля водителя</th><th class="num">Доля начальства</th></tr></thead>
-      <tbody>${rows.join('')}</tbody>
-      <tfoot><tr><td colspan="2">Итого за неделю</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.fuel)}</td><td class="num">${fmtMoney(totals.net)}</td><td class="num">${fmtMoney(totals.driver)}</td><td class="num">${fmtMoney(totals.management)}</td></tr></tfoot>
+      <thead><tr><th>Водитель</th><th class="num">Рейсов</th><th class="num">Доход</th><th class="num">Топливо</th><th class="num">Чистыми</th><th class="num">К выплате</th><th class="num">Компании</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="2">Итого за ${esc(weekRangeLabel(start, end))}</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.fuel)}</td><td class="num">${fmtMoney(totals.net)}</td><td class="num">${fmtMoney(totals.driver)}</td><td class="num">${fmtMoney(totals.management)}</td></tr></tfoot>
     </table>
   </div>
-  <div class="payroll-note">${icon('info')}<span>Доля водителя: (сумма рейсов − бензин) × ${WEEKLY_DRIVER_SHARE}% − штрафы + суточные + расходы за свои. Неделя — с понедельника по воскресенье. Если у водителя в карточке указан свой недельный процент, он используется вместо 45%.</span></div>`;
+  <div class="payroll-note">${icon('info')}<span>К выплате = (доход − топливо) × процент водителя − штрафы + суточные + расходы за свои. Расчётная неделя — с субботы по пятницу. В субботу и воскресенье по умолчанию открывается последняя закрытая неделя.</span></div>`;
+}
+
+function weeklyPayrollHtml(data, start, end) {
+  if (!data.rows.length) {
+    return emptyState('wallet', 'Нет водителей', 'Добавьте водителей — зарплата посчитается по рейсам за неделю', '<button class="btn btn-sm" data-tab="drivers">Перейти к водителям</button>');
+  }
+  return weeklyPayrollSummaryHtml(data) + weeklyPayrollTableHtml(data, start, end);
+}
+
+function renderWeeklySalary() {
+  const box = $('#weeklySalary');
+  if (!box) return;
+  const input = $('#salaryWeekDate');
+  const fallback = defaultSalaryWeekDate();
+  if (input && !input.value) input.value = fallback;
+  const date = input?.value || fallback;
+  const start = startOfWeekISO(date);
+  const end = endOfWeekISO(date);
+  const label = $('#salaryWeekLabel');
+  if (label) label.textContent = weekRangeLabel(start, end);
+  const data = weeklyPayrollData(start, end);
+  box.innerHTML = weeklyPayrollHtml(data, start, end);
+}
+
+function renderWeeklyPayroll() {
+  const box = $('#weeklyPayroll');
+  if (!box) return;
+  const input = $('#weeklyPayrollDate');
+  const fallback = lastClosedSalaryWeekDate();
+  if (input && !input.value) input.value = fallback;
+  const date = input?.value || fallback;
+  const start = startOfWeekISO(date);
+  const end = endOfWeekISO(date);
+  const label = $('#weeklyPayrollLabel');
+  if (label) label.textContent = weekRangeLabel(start, end);
+  const badge = $('#weeklyPayrollBadge');
+  if (badge) {
+    const closed = end < todayISO();
+    badge.textContent = closed ? 'Закрытая неделя' : 'Текущая неделя';
+    badge.className = `badge ${closed ? 'accent' : ''}`.trim();
+  }
+  const data = weeklyPayrollData(start, end);
+  box.innerHTML = weeklyPayrollHtml(data, start, end);
 }
 
 function renderProfitTable(list, months, extras = {}) {
@@ -10239,6 +10314,7 @@ function setTab(name, { push = true, scroll = true } = {}) {
   }
   if (name === 'reports') renderReports();
   if (name === 'drivers') renderDrivers();
+  if (name === 'payroll') { renderWeeklyPayroll(); renderDriverPayroll(); }
   if (name === 'warehouse') renderWarehouse();
   if (name === 'service') renderService();
   if (name === 'taxes') renderTaxControls();
@@ -10472,13 +10548,21 @@ function exportPartsCSV() {
 }
 
 function exportWeeklySalaryCSV() {
-  const input = $('#salaryWeekDate');
-  const date = input?.value || todayISO();
+  exportWeeklySalaryFor('#salaryWeekDate');
+}
+
+function exportWeeklyPayrollCSV() {
+  exportWeeklySalaryFor('#weeklyPayrollDate');
+}
+
+function exportWeeklySalaryFor(selector) {
+  const input = $(selector);
+  const date = input?.value || defaultSalaryWeekDate();
   const start = startOfWeekISO(date);
   const end = endOfWeekISO(date);
   const drivers = state.drivers || [];
   if (!drivers.length) { showToast('Нет водителей для экспорта', 'error'); return; }
-  const rows = [['Водитель', 'Неделя', 'Сумма рейсов, ₽', 'Бензин, ₽', 'Чистыми, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Доля водителя, ₽', 'Доля начальства, ₽']];
+  const rows = [['Водитель', 'Неделя', 'Сумма рейсов, ₽', 'Бензин, ₽', 'Чистыми, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'К выплате, ₽', 'Компании, ₽']];
   drivers.forEach(driver => {
     const pay = calculateWeeklyPay(driver, start, end);
     rows.push([driver.name, weekRangeLabel(start, end), csvNum(pay.income), csvNum(pay.fuel), csvNum(pay.net), csvNum(pay.fines), csvNum(pay.perDiem), csvNum(pay.ownExpenses), csvNum(pay.driverShare), csvNum(pay.managementShare)]);
@@ -10666,6 +10750,7 @@ function bindEvents() {
       else if (kind === 'contractor-report') exportContractorReportCSV();
       else if (kind === 'to') exportTOCSV();
       else if (kind === 'weekly-salary') exportWeeklySalaryCSV();
+      else if (kind === 'weekly-payroll') exportWeeklyPayrollCSV();
       else if (kind === 'report-detail') exportReportDetailCSV();
       return;
     }
@@ -11058,16 +11143,36 @@ function bindEvents() {
     $('#authReveal').textContent = visible ? 'Показать' : 'Скрыть';
   });
   $('#salaryWeekDate')?.addEventListener('change', renderWeeklySalary);
+  $('#weeklyPayrollDate')?.addEventListener('change', renderWeeklyPayroll);
+  $('#weeklyPayrollPrev')?.addEventListener('click', () => {
+    const input = $('#weeklyPayrollDate');
+    const date = parseISO(input?.value || defaultSalaryWeekDate());
+    date.setDate(date.getDate() - 7);
+    if (input) input.value = isoLocal(date);
+    renderWeeklyPayroll();
+  });
+  $('#weeklyPayrollNext')?.addEventListener('click', () => {
+    const input = $('#weeklyPayrollDate');
+    const date = parseISO(input?.value || defaultSalaryWeekDate());
+    date.setDate(date.getDate() + 7);
+    if (input) input.value = isoLocal(date);
+    renderWeeklyPayroll();
+  });
+  $('#weeklyPayrollLast')?.addEventListener('click', () => {
+    const input = $('#weeklyPayrollDate');
+    if (input) input.value = lastClosedSalaryWeekDate();
+    renderWeeklyPayroll();
+  });
   $('#salaryPrev')?.addEventListener('click', () => {
     const input = $('#salaryWeekDate');
-    const date = parseISO(input?.value || todayISO());
+    const date = parseISO(input?.value || defaultSalaryWeekDate());
     date.setDate(date.getDate() - 7);
     if (input) input.value = isoLocal(date);
     renderWeeklySalary();
   });
   $('#salaryNext')?.addEventListener('click', () => {
     const input = $('#salaryWeekDate');
-    const date = parseISO(input?.value || todayISO());
+    const date = parseISO(input?.value || defaultSalaryWeekDate());
     date.setDate(date.getDate() + 7);
     if (input) input.value = isoLocal(date);
     renderWeeklySalary();
@@ -11469,7 +11574,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v43';
+const APP_VERSION = 'v44';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
