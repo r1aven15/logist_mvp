@@ -728,6 +728,43 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .view{display:none}
 .view.active{display:block;animation:fadeIn .3s var(--ease) both}
 
+/* ===== Недельная ведомость (демо-прототип) ===== */
+.accounting-week-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.accounting-week-bar .week-label{font-weight:800;font-size:12px}
+.accounting-week-bar .input{width:150px;flex:0 0 auto}
+.accounting-note{display:flex;gap:8px;align-items:flex-start;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.45}
+.accounting-note .icon{flex:0 0 auto;color:var(--accent);margin-top:2px}
+.accounting-scroll{overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);max-height:72vh}
+.accounting-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px;font-size:12px}
+.accounting-table th,.accounting-table td{padding:7px 7px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:top;text-align:left}
+.accounting-table thead th{position:sticky;top:0;z-index:3;background:var(--surface-3);font-size:9.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.accounting-table thead th:not(.acc-driver):not(.acc-day){white-space:normal;line-height:1.2}
+.accounting-table thead th .acc-date{display:block;margin-top:3px;font-size:11px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
+.accounting-table .acc-driver{position:sticky;left:0;z-index:2;background:var(--surface);min-width:155px;max-width:170px}
+.accounting-table thead .acc-driver{z-index:4;background:var(--surface-3)}
+.accounting-table .acc-driver b{display:block;font-size:12.5px;color:var(--text)}
+.accounting-table .acc-driver span{display:block;margin-top:2px;font-size:10.5px;color:var(--muted);font-weight:500}
+.accounting-table .acc-day{min-width:80px;cursor:pointer}
+.accounting-table .acc-day:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.accounting-table .acc-day b{display:block;font-size:10.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px}
+.accounting-table .acc-day span{display:block;margin-top:2px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px}
+.accounting-table .acc-day strong{display:block;margin-top:4px;font-size:11.5px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.accounting-table .acc-empty{color:var(--muted);text-align:center;font-size:18px;font-weight:500;cursor:pointer;background:var(--surface-2)}
+.accounting-table .acc-empty:hover{color:var(--accent)}
+.accounting-table .acc-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.accounting-table .acc-total{font-weight:800}
+.accounting-table .acc-salary{font-weight:800;color:var(--accent)}
+.accounting-table tbody tr:hover td{background:var(--surface-2)}
+.accounting-table tbody tr:hover .acc-driver{background:var(--surface-2)}
+.accounting-table tfoot td{background:var(--surface-3);font-weight:800;border-top:1px solid var(--border-strong);border-bottom:0}
+@media(max-width:640px){
+  .accounting-table{min-width:980px}
+  .accounting-table .acc-driver{min-width:145px;max-width:155px}
+  .accounting-table .acc-day{min-width:78px}
+  .accounting-table .acc-day b,.accounting-table .acc-day span{max-width:70px}
+  .accounting-week-bar .week-label{width:100%}
+}
+
 /* ============================================================
    АДАПТИВ
    ============================================================ */
@@ -1155,6 +1192,7 @@ body.auth-locked{overflow:hidden}
       <button class="nav-item" data-tab="contractors"><span class="nav-ico"><svg class="icon"><use href="#i-building"/></svg></span>Контрагенты<span class="nav-badge" id="navContractorsBadge" hidden>0</span></button>
       <button class="nav-item" data-tab="trips"><span class="nav-ico"><svg class="icon"><use href="#i-route"/></svg></span>Рейсы<span class="nav-badge" id="navTripsBadge">0</span></button>
       <button class="nav-item" data-tab="reports"><span class="nav-ico"><svg class="icon"><use href="#i-chart"/></svg></span>Отчёты</button>
+      <button class="nav-item" data-tab="accounting" data-demo-only hidden><span class="nav-ico"><svg class="icon"><use href="#i-receipt"/></svg></span>Ведомость<span class="nav-badge">Excel</span></button>
       <button class="nav-item" data-tab="taxes"><span class="nav-ico"><svg class="icon"><use href="#i-calc"/></svg></span>Налоги</button>
       <button class="nav-item" data-tab="settings"><span class="nav-ico"><svg class="icon"><use href="#i-settings"/></svg></span>Настройки</button>
     </nav>
@@ -1186,7 +1224,7 @@ body.auth-locked{overflow:hidden}
     <div class="container">
       <div class="demo-bar" id="demoBar" hidden>
         <div class="demo-bar-main"><span class="demo-dot"></span><b>Демо-режим</b><span>Тестовые данные. Меняйте, добавляйте, удаляйте — реальная база не затрагивается.</span></div>
-        <div class="demo-bar-actions"><button class="btn btn-sm" id="demoReset"><svg class="icon icon-sm"><use href="#i-refresh"/></svg> Сбросить демо</button></div>
+        <div class="demo-bar-actions"><button class="btn btn-sm" data-tab="accounting" data-demo-only hidden><svg class="icon icon-sm"><use href="#i-receipt"/></svg> Ведомость</button><button class="btn btn-sm" id="demoReset"><svg class="icon icon-sm"><use href="#i-refresh"/></svg> Сбросить демо</button></div>
       </div>
 
       <!-- ================= ДАШБОРД ================= -->
@@ -1610,6 +1648,38 @@ body.auth-locked{overflow:hidden}
         </section>
       </section>
 
+      <!-- ================= ВЕДОМОСТЬ ================= -->
+      <section class="view" data-view="accounting">
+        <div class="page-head">
+          <div>
+            <h1>Ведомость</h1>
+            <p>Недельная ведомость водителей — как в Excel бухгалтера</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn" id="accountingExport" type="button"><svg class="icon icon-sm"><use href="#i-download"/></svg> CSV для Excel</button>
+            <button class="btn" type="button" onclick="window.print()"><svg class="icon icon-sm"><use href="#i-printer"/></svg> Печать</button>
+            <button class="btn btn-primary" data-action="new-trip" type="button"><svg class="icon icon-sm"><use href="#i-plus"/></svg> Новый рейс</button>
+          </div>
+        </div>
+        <div class="accounting-week-bar">
+          <button class="btn btn-sm btn-ghost" id="accountingPrev" type="button" aria-label="Предыдущая неделя">←</button>
+          <input class="input" type="date" id="accountingWeek" aria-label="Неделя ведомости">
+          <button class="btn btn-sm btn-ghost" id="accountingNext" type="button" aria-label="Следующая неделя">→</button>
+          <span class="week-label" id="accountingWeekLabel">—</span>
+          <button class="btn btn-sm" id="accountingToday" type="button">Текущая неделя</button>
+          <span class="badge accent">Демо-прототип</span>
+        </div>
+        <div id="accountingSummary"></div>
+        <div class="accounting-note"><svg class="icon"><use href="#i-info"/></svg><span><b>Как в Excel бухгалтера:</b> неделя с субботы по пятницу, блоки водителей, дни, топливо, штрафы, удержания, за свои, доплаты и З/П. Суммы и зарплата считаются автоматически. Нажмите на день, чтобы открыть рейс; на пустой день — чтобы добавить.</span></div>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Ведомость за неделю</h2><p>Данные из рейсов; формат — как у бухгалтера</p></div>
+            <span class="badge">Демо</span>
+          </div>
+          <div class="accounting-scroll" id="accountingSheet"></div>
+        </section>
+      </section>
+
       <!-- ================= НАЛОГИ ================= -->
       <section class="view" data-view="taxes">
         <div class="page-head">
@@ -1831,6 +1901,7 @@ body.auth-locked{overflow:hidden}
     <button data-tab="contractors"><svg class="icon"><use href="#i-building"/></svg>Контрагенты</button>
     <button data-tab="trips"><svg class="icon"><use href="#i-route"/></svg>Рейсы</button>
     <button data-tab="reports"><svg class="icon"><use href="#i-chart"/></svg>Отчёты</button>
+    <button data-tab="accounting" data-demo-only hidden><svg class="icon"><use href="#i-receipt"/></svg>Ведомость</button>
     <button data-tab="taxes"><svg class="icon"><use href="#i-calc"/></svg>Налоги</button>
   </nav>
 </div>
@@ -2598,13 +2669,13 @@ let localDirty = false;
 let cloudStarted = false;
 let currentUser = null;
 
-const DEMO_KEY = 'autopark_demo_v2';
+const DEMO_KEY = 'autopark_demo_v3';
 const DEMO = new URLSearchParams(location.search).has('demo') || /\/demo[^/]*(\.html)?$/i.test(location.pathname);
 
 /* ============================================================
    2. КОНСТАНТЫ И УТИЛИТЫ
    ============================================================ */
-const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'payroll', 'contractors', 'service', 'trips', 'reports', 'taxes', 'settings'];
+const TABS = ['dashboard', 'cars', 'warehouse', 'drivers', 'payroll', 'contractors', 'service', 'trips', 'reports', 'accounting', 'taxes', 'settings'];
 
 const CONTRACTOR_TYPES = {
   customer: { label: 'Заказчик', short: 'заказчик' },
@@ -4010,6 +4081,7 @@ function buildDemoState() {
       assignments: [{ id: 'demo-assign-5', carId: 'demo-car-4', carName: 'Hyundai Solaris', from: dateIn(-2, 1), to: '' }]
     }
   ];
+  driverProfiles.forEach(driver => { driver.weeklyRate = 50; });
   const routes = ['Казань → Камск', 'Казань → Набережные Челны', 'Камск → Казань', 'Казань → Альметьевск', 'Казань → Чистополь', 'Казань → Елабуга'];
   const trips = [];
   let seq = 0;
@@ -4040,6 +4112,49 @@ function buildDemoState() {
       });
     }
   }
+  const accountingWeekStart = startOfWeekISO(isoLocal(now));
+  const accountingWeekDate = offset => {
+    const date = parseISO(accountingWeekStart);
+    date.setDate(date.getDate() + offset);
+    return isoLocal(date);
+  };
+  const accountingRoutes = ['Красноярск → Ачинск', 'Ачинск → Назарово', 'Красноярск → Шарыпово', 'Красноярск → Лесосибирск', 'Красноярск → Канск', 'Ачинск → Боготол'];
+  driverProfiles.forEach((driver, driverIndex) => {
+    const car = cars.find(item => item.id === driver.carId) || cars[driverIndex % cars.length];
+    for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+      if ((driverIndex === 3 && dayIndex > 3) || (driverIndex === 2 && dayIndex === 2) || (dayIndex === 1 && driverIndex % 2 === 0)) continue;
+      const contractor = contractors[(driverIndex + dayIndex) % contractors.length];
+      const amount = 14000 + ((driverIndex * 7 + dayIndex) * 2300) % 18000;
+      const fuelRosneft = dayIndex === 0 ? 0 : Math.round(amount * (0.07 + (driverIndex % 2) * 0.02));
+      const fuelPpr = dayIndex % 3 === 0 ? Math.round(amount * 0.04) : 0;
+      const fuelOwn = dayIndex === 4 && driverIndex === 1 ? 2200 : 0;
+      const fines = dayIndex === 5 && driverIndex === 0 ? 1500 : 0;
+      const perDiem = dayIndex === 3 && driverIndex === 2 ? 1200 : 0;
+      trips.push({
+        id: `demo-week-${driverIndex}-${dayIndex}`,
+        date: accountingWeekDate(dayIndex),
+        carId: car.id,
+        carName: car.name,
+        driverId: driver.id,
+        driver: driver.name,
+        route: accountingRoutes[(driverIndex + dayIndex) % accountingRoutes.length],
+        contractorId: contractor.id,
+        contractorName: contractor.name,
+        income: amount,
+        calcAmount: amount,
+        expense: fuelRosneft + fuelPpr,
+        fuelRosneft,
+        fuelPpr,
+        fuelOwn,
+        fines,
+        perDiem,
+        driverShare: 50,
+        org: organizations[driverIndex % organizations.length],
+        note: ''
+      });
+    }
+  });
+
   const fuelLog = [];
   cars.forEach((car, idx) => {
     for (let k = 0; k < 2; k++) {
@@ -4109,6 +4224,7 @@ function loadDemoState() {
 }
 
 function updateDemoCopy() {
+  $$('[data-demo-only]').forEach(element => { element.hidden = !DEMO; });
   const sideNote = document.getElementById('sideNote');
   if (sideNote) sideNote.innerHTML = 'Демо-режим<br>данные только в этом браузере';
   const storageInfo = document.getElementById('storageInfo');
@@ -4803,6 +4919,7 @@ function renderAll() {
   renderSettingsFuelCards();
   renderTrips();
   renderReports();
+  renderAccounting();
   renderWeeklyPayroll();
   renderTaxControls();
   const carsBadge = $('#navCarsBadge');
@@ -6220,6 +6337,187 @@ function renderWeeklyPayroll() {
   }
   const data = weeklyPayrollData(start, end);
   box.innerHTML = weeklyPayrollHtml(data, start, end);
+}
+
+
+/* ============================================================
+   7b. НЕДЕЛЬНАЯ ВЕДОМОСТЬ (демо-прототип)
+   ============================================================ */
+function accountingAddDays(iso, days) {
+  const date = parseISO(iso);
+  date.setDate(date.getDate() + Number(days || 0));
+  return isoLocal(date);
+}
+
+function accountingShort(value, max = 22) {
+  const text = String(value || '').trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function accountingWeekData(start, end) {
+  const dates = Array.from({ length: 7 }, (_, index) => accountingAddDays(start, index));
+  const rows = (state.drivers || [])
+    .slice()
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru'))
+    .map(driver => {
+      const trips = (state.trips || []).filter(trip => {
+        if (!trip.date || trip.date < start || trip.date > end) return false;
+        if (trip.driverId) return trip.driverId === driver.id;
+        return normKey(trip.driver) === normKey(driver.name);
+      });
+      const byDate = new Map(dates.map(date => [date, []]));
+      trips.forEach(trip => {
+        const date = normalizeDate(trip.date);
+        if (byDate.has(date)) byDate.get(date).push(trip);
+      });
+      const calcs = trips.map(trip => tripCalc(trip));
+      const total = calcs.reduce((sum, calc) => sum + calc.calcAmount, 0);
+      const fuel = calcs.reduce((sum, calc) => sum + calc.fuel, 0);
+      const fuelOwn = calcs.reduce((sum, calc) => sum + calc.fuelOwn, 0);
+      const fines = calcs.reduce((sum, calc) => sum + calc.fines, 0);
+      const perDiem = calcs.reduce((sum, calc) => sum + calc.perDiem, 0);
+      const ownExpenses = calcs.reduce((sum, calc) => sum + calc.ownExpenses, 0);
+      const claims = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.claims)), 0);
+      const otherDeductions = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.otherDeductions)), 0);
+      const driverAmount = calcs.reduce((sum, calc) => sum + calc.driverAmount, 0);
+      const salary = driverAmount - claims - otherDeductions;
+      const rate = num(driver.weeklyRate) || WEEKLY_DRIVER_SHARE;
+      return {
+        driver, car: driverCarName(driver), rate, trips, byDate,
+        total, fuel, fuelOwn, fines, perDiem, ownExpenses, claims, otherDeductions, salary,
+        company: total - fuel - salary
+      };
+    });
+  const totals = rows.reduce((acc, row) => {
+    acc.trips += row.trips.length;
+    acc.total += row.total;
+    acc.fuel += row.fuel;
+    acc.fuelOwn += row.fuelOwn;
+    acc.fines += row.fines;
+    acc.perDiem += row.perDiem;
+    acc.claims += row.claims;
+    acc.otherDeductions += row.otherDeductions;
+    acc.salary += row.salary;
+    acc.company += row.company;
+    return acc;
+  }, { trips: 0, total: 0, fuel: 0, fuelOwn: 0, fines: 0, perDiem: 0, claims: 0, otherDeductions: 0, salary: 0, company: 0 });
+  return { start, end, dates, rows, totals };
+}
+
+function accountingSummaryHtml(data) {
+  const totals = data.totals;
+  return `<div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat"><span>Рейсов</span><b>${fmtNum(totals.trips)}</b></div>
+    <div class="stat"><span>Сумма рейсов</span><b>${fmtMoney(totals.total)}</b></div>
+    <div class="stat"><span>Топливо</span><b>${fmtMoney(totals.fuel)}</b></div>
+    <div class="stat"><span>К выплате водителям</span><b>${fmtMoney(totals.salary)}</b></div>
+    <div class="stat"><span>Остаётся компании</span><b>${fmtMoney(totals.company)}</b></div>
+  </div>`;
+}
+
+function accountingDayCell(driver, date, trips) {
+  if (!trips.length) {
+    return `<td class="acc-day acc-empty" data-accounting-add data-driver="${esc(driver.name)}" data-date="${esc(date)}" title="Добавить рейс на ${esc(fmtDate(date))}">+</td>`;
+  }
+  const first = trips[0];
+  const dayTotal = trips.reduce((sum, trip) => sum + tripCalc(trip).calcAmount, 0);
+  const extra = trips.length > 1 ? `<span>+${trips.length - 1} рейс</span>` : '';
+  return `<td class="acc-day" data-edit-trip="${esc(first.id)}" title="${esc(`${first.contractorName || ''} · ${first.route || ''} · ${fmtMoney(dayTotal)}`)}">
+    <b>${esc(accountingShort(first.contractorName || '—', 18))}</b>
+    <span>${esc(accountingShort(first.route || '—', 20))}</span>
+    <strong>${fmtMoney(dayTotal)}</strong>${extra}
+  </td>`;
+}
+
+function accountingSheetHtml(data) {
+  if (!data.rows.length) {
+    return emptyState('receipt', 'Нет водителей', 'Добавьте водителей — ведомость соберётся из рейсов автоматически', '<button class="btn btn-sm" data-tab="drivers">Перейти к водителям</button>');
+  }
+  const head = data.dates.map(date => `<th>${esc(weekday(date).toUpperCase())}<span class="acc-date">${esc(fmtDate(date))}</span></th>`).join('');
+  const body = data.rows.map(row => `<tr>
+    <th class="acc-driver"><b>${esc(row.driver.name)}</b><span>${esc(row.car)} · ${row.rate}%</span></th>
+    ${data.dates.map(date => accountingDayCell(row.driver, date, row.byDate.get(date) || [])).join('')}
+    <td class="acc-num acc-total">${fmtMoney(row.total)}</td>
+    <td class="acc-num">${fmtMoney(row.fuel)}</td>
+    <td class="acc-num">${fmtMoney(row.fines)}</td>
+    <td class="acc-num">${fmtMoney(row.claims)}</td>
+    <td class="acc-num">${fmtMoney(row.otherDeductions)}</td>
+    <td class="acc-num">${fmtMoney(row.fuelOwn)}</td>
+    <td class="acc-num">${fmtMoney(row.perDiem)}</td>
+    <td class="acc-num acc-salary">${fmtMoney(row.salary)}</td>
+  </tr>`).join('');
+  const totals = data.totals;
+  return `<table class="accounting-table">
+    <thead><tr>
+      <th class="acc-driver">Водитель / машина</th>${head}
+      <th class="acc-num">Итого</th><th class="acc-num">Топливо</th><th class="acc-num">Штрафы</th><th class="acc-num">Удержания</th><th class="acc-num">Прочие вычеты</th><th class="acc-num">За свои</th><th class="acc-num">Доплаты</th><th class="acc-num">З/П</th>
+    </tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr>
+      <td colspan="8">Итого за ${esc(weekRangeLabel(data.start, data.end))}</td>
+      <td class="acc-num">${fmtMoney(totals.total)}</td>
+      <td class="acc-num">${fmtMoney(totals.fuel)}</td>
+      <td class="acc-num">${fmtMoney(totals.fines)}</td>
+      <td class="acc-num">${fmtMoney(totals.claims)}</td>
+      <td class="acc-num">${fmtMoney(totals.otherDeductions)}</td>
+      <td class="acc-num">${fmtMoney(totals.fuelOwn)}</td>
+      <td class="acc-num">${fmtMoney(totals.perDiem)}</td>
+      <td class="acc-num">${fmtMoney(totals.salary)}</td>
+    </tr></tfoot>
+  </table>`;
+}
+
+function renderAccounting() {
+  const box = $('#accountingSheet');
+  if (!box) return;
+  const input = $('#accountingWeek');
+  const fallback = startOfWeekISO(todayISO());
+  if (input && !input.value) input.value = fallback;
+  const start = startOfWeekISO(input?.value || fallback);
+  const end = endOfWeekISO(start);
+  const label = $('#accountingWeekLabel');
+  if (label) label.textContent = weekRangeLabel(start, end);
+  const data = accountingWeekData(start, end);
+  const summary = $('#accountingSummary');
+  if (summary) summary.innerHTML = accountingSummaryHtml(data);
+  box.innerHTML = accountingSheetHtml(data);
+}
+
+function shiftAccountingWeek(days) {
+  const input = $('#accountingWeek');
+  if (!input) return;
+  const base = input.value || startOfWeekISO(todayISO());
+  input.value = accountingAddDays(base, days);
+  renderAccounting();
+}
+
+function exportAccountingCSV() {
+  const input = $('#accountingWeek');
+  const start = startOfWeekISO(input?.value || todayISO());
+  const end = endOfWeekISO(start);
+  const data = accountingWeekData(start, end);
+  if (!data.rows.length) {
+    showToast('Нет данных для выгрузки', 'error');
+    return;
+  }
+  const header = ['Водитель', 'Машина', ...data.dates.map(date => `${weekday(date)} ${fmtDate(date)}`), 'Итого', 'Топливо', 'Штрафы', 'Удержания', 'Прочие вычеты', 'За свои', 'Доплаты', 'З/П'];
+  const rows = [header];
+  data.rows.forEach(row => {
+    const dayCells = data.dates.map(date => {
+      const trips = row.byDate.get(date) || [];
+      return trips.map(trip => {
+        const calc = tripCalc(trip);
+        return [trip.contractorName || '', trip.route || '', fmtMoney(calc.calcAmount)].filter(Boolean).join(' / ');
+      }).join(' | ');
+    });
+    rows.push([
+      row.driver.name, row.car, ...dayCells,
+      csvNum(row.total), csvNum(row.fuel), csvNum(row.fines), csvNum(row.claims),
+      csvNum(row.otherDeductions), csvNum(row.fuelOwn), csvNum(row.perDiem), csvNum(row.salary)
+    ]);
+  });
+  downloadFile(`vedomost-${start}-${end}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
+  showToast('Ведомость выгружена в CSV для Excel');
 }
 
 function renderProfitTable(list, months, extras = {}) {
@@ -8904,7 +9202,7 @@ function openTripModal(id = null, options = {}) {
     }
   }
 
-  $('#tripDate').value = trip?.date || todayISO();
+  $('#tripDate').value = trip?.date || options.date || todayISO();
   $('#tripDriver').value = trip?.driver || options.driverName || '';
   $('#tripRoute').value = trip?.route || '';
   $('#tripCalcAmount').value = trip ? num(trip.calcAmount ?? trip.income) : '';
@@ -10466,12 +10764,14 @@ function exportContractorsCSV() {
    ============================================================ */
 function setTab(name, { push = true, scroll = true } = {}) {
   if (!TABS.includes(name)) name = 'dashboard';
+  if (name === 'accounting' && !DEMO) name = 'dashboard';
   $$('.view').forEach(view => view.classList.toggle('active', view.dataset.view === name));
   $$('[data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
   if (push) {
     try { history.replaceState(null, '', `#${name}`); } catch (e) { /* file:// */ }
   }
   if (name === 'reports') renderReports();
+  if (name === 'accounting') renderAccounting();
   if (name === 'drivers') renderDrivers();
   if (name === 'payroll') { renderWeeklyPayroll(); renderDriverPayroll(); }
   if (name === 'warehouse') renderWarehouse();
@@ -10871,6 +11171,13 @@ function bindEvents() {
     if (tabButton) {
       event.preventDefault();
       setTab(tabButton.dataset.tab);
+      return;
+    }
+
+    const accountingAdd = event.target.closest('[data-accounting-add]');
+    if (accountingAdd) {
+      event.preventDefault();
+      openTripModal(null, { driverName: accountingAdd.dataset.driver || '', date: accountingAdd.dataset.date || todayISO() });
       return;
     }
 
@@ -11305,6 +11612,15 @@ function bindEvents() {
   });
   $('#salaryWeekDate')?.addEventListener('change', renderWeeklySalary);
   $('#weeklyPayrollDate')?.addEventListener('change', renderWeeklyPayroll);
+  $('#accountingWeek')?.addEventListener('change', renderAccounting);
+  $('#accountingPrev')?.addEventListener('click', () => shiftAccountingWeek(-7));
+  $('#accountingNext')?.addEventListener('click', () => shiftAccountingWeek(7));
+  $('#accountingToday')?.addEventListener('click', () => {
+    const input = $('#accountingWeek');
+    if (input) input.value = startOfWeekISO(todayISO());
+    renderAccounting();
+  });
+  $('#accountingExport')?.addEventListener('click', exportAccountingCSV);
   $('#weeklyPayrollPrev')?.addEventListener('click', () => {
     const input = $('#weeklyPayrollDate');
     const date = parseISO(input?.value || defaultSalaryWeekDate());
@@ -11738,7 +12054,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
