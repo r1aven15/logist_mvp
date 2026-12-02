@@ -8855,7 +8855,7 @@ function updateTripFuelInfo() {
       pprInfo.textContent = 'Выберите водителя — покажу карты и последние операции ППР.';
     } else {
       const ops = (state.fuelLog || []).filter(fill => (fill.provider === 'ppr' || pprCards.some(card => sameFuelCard(card, fill.card)))
-        && (pprCards.some(card => sameFuelCard(card, fill.card)) || normKey(fill.driverName) === normKey(driver.name)))
+        && (pprCards.some(card => sameFuelCard(card, fill.card)) || normKey(fill.driverName) === normKey(driver.name) || (fill.driverId && fill.driverId === driver.id)))
         .sort((a, b) => String(b.datetime || b.date).localeCompare(String(a.datetime || a.date)));
       const last = ops[0];
       pprInfo.textContent = [
