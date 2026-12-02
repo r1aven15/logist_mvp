@@ -582,6 +582,9 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .field .hint-text{font-size:10.5px;color:var(--muted);line-height:1.35}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid-2 .field{margin-bottom:0}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid-3 .field{margin-bottom:0}
+@media(max-width:640px){.grid-3{grid-template-columns:1fr}}
 .form-section{padding-top:4px}
 .form-section+.form-section{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .segmented{display:inline-flex;padding:4px;gap:2px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;flex-wrap:wrap}
@@ -2275,9 +2278,15 @@ body.auth-locked{overflow:hidden}
       <span class="hint-text">Кто заказчик рейса. Контакты и реквизиты — в разделе «Контрагенты».</span>
       <div id="tripRateHint" class="hint-text" style="margin-top:3px"></div>
     </div>
-    <div class="grid-2" style="margin-top:12px">
-      <div class="field"><label for="tripCalcAmount">Ставка рейса без НДС, ₽</label><input class="input" type="number" id="tripCalcAmount" min="0" step="0.01" placeholder="50 000" inputmode="decimal"><span class="hint-text">От неё считаем водителя и контору.</span></div>
-      <div class="field"><label for="tripExpense">Бензин, ₽</label><input class="input" type="number" id="tripExpense" min="0" step="0.01" placeholder="0" inputmode="decimal"></div>
+    <div class="field" style="margin-top:12px"><label for="tripCalcAmount">Ставка рейса без НДС, ₽</label><input class="input" type="number" id="tripCalcAmount" min="0" step="0.01" placeholder="50 000" inputmode="decimal"><span class="hint-text">От неё считаем водителя и контору.</span></div>
+    <div class="form-section" style="margin-top:12px">
+      <div class="section-title"><svg class="icon icon-sm"><use href="#i-fuel"/></svg> Бензин: кто оплатил</div>
+      <div class="grid-3">
+        <div class="field"><label for="tripFuelRosneft">Роснефть, ₽</label><input class="input" type="number" id="tripFuelRosneft" min="0" step="0.01" placeholder="0" inputmode="decimal"><span class="hint-text" id="tripRosneftInfo">Карта Роснефть</span></div>
+        <div class="field"><label for="tripFuelPpr">ППР, ₽</label><input class="input" type="number" id="tripFuelPpr" min="0" step="0.01" placeholder="0" inputmode="decimal"><select class="input" id="tripPprCard" style="margin-top:6px" aria-label="Карта ППР"></select><span class="hint-text" id="tripPprInfo">Карта ППР</span></div>
+        <div class="field"><label for="tripFuelOwn">За свои, ₽</label><input class="input" type="number" id="tripFuelOwn" min="0" step="0.01" placeholder="0" inputmode="decimal"><span class="hint-text">Оплатил водитель — сумма вернётся в «Водителю».</span></div>
+      </div>
+      <div class="preview-box" style="margin-top:10px"><span>Топливо по картам</span><b id="tripFuelCardsTotal">0 ₽</b></div>
     </div>
     <div class="grid-2" style="margin-top:12px">
       <div class="field"><label for="tripDriverShare">Доля водителя, % (до налога)</label><input class="input" type="number" id="tripDriverShare" min="0" max="100" step="1" value="45" inputmode="decimal"><span class="hint-text">По умолчанию 45%, конторе — 55%.</span></div>
@@ -2288,7 +2297,7 @@ body.auth-locked{overflow:hidden}
       <div class="field"><label for="tripPerDiem">Суточные, ₽</label><input class="input" type="number" id="tripPerDiem" min="0" step="0.01" placeholder="0" inputmode="decimal"><span class="hint-text">Добавляются водителю, уменьшают контору.</span></div>
     </div>
     <div class="grid-2" style="margin-top:12px">
-      <div class="field"><label for="tripOwnExpenses">Расходы за свои, ₽</label><input class="input" type="number" id="tripOwnExpenses" min="0" step="0.01" placeholder="Ремонт / запчасти" inputmode="decimal"><span class="hint-text">Возврат водителю, уменьшает контору.</span></div>
+      <div class="field"><label for="tripOwnExpenses">Прочие расходы за свои, ₽</label><input class="input" type="number" id="tripOwnExpenses" min="0" step="0.01" placeholder="Ремонт / запчасти" inputmode="decimal"><span class="hint-text">Возврат водителю, уменьшает контору. Топливо за свои вводится выше.</span></div>
       <div class="field"><label for="tripKickback">Прочая разница / откат, ₽</label><input class="input" type="number" id="tripKickback" min="0" step="0.01" placeholder="Авто" inputmode="decimal"><span class="hint-text">Если пусто — разница между счётом и ставкой.</span></div>
     </div>
     <div class="grid-2" style="margin-top:12px">
@@ -3556,6 +3565,9 @@ function normalizeState() {
     const kickback = hasNumber(trip.kickback)
       ? Math.max(0, num(trip.kickback))
       : Math.max(0, netForKickback - calcAmount);
+    const hasFuelSplit = num(trip.fuelRosneft) > 0 || num(trip.fuelPpr) > 0 || num(trip.fuelOwn) > 0;
+    const fuelRosneft = hasFuelSplit ? Math.max(0, num(trip.fuelRosneft)) : Math.max(0, num(trip.expense));
+    const fuelPpr = Math.max(0, num(trip.fuelPpr));
     return {
       ...trip,
       id: trip.id || uid(),
@@ -3571,7 +3583,11 @@ function normalizeState() {
       fines: Math.max(0, num(trip.fines)),
       perDiem: Math.max(0, num(trip.perDiem)),
       ownExpenses: Math.max(0, num(trip.ownExpenses)),
-      expense: Math.max(0, num(trip.expense)),
+      fuelRosneft,
+      fuelPpr,
+      fuelOwn: Math.max(0, num(trip.fuelOwn)),
+      pprCard: String(trip.pprCard || ''),
+      expense: fuelRosneft + fuelPpr,
       liters: Math.max(0, num(trip.liters)),
       carId: car ? car.id : (trip.carId || ''),
       carName: String(trip.carName || car?.name || '').trim(),
@@ -4655,23 +4671,27 @@ function tripCalc(trip = {}) {
   else if (mode === 'none') { gross = net; }
   const vatAmount = Math.max(0, gross - net);
   const calcAmount = Math.max(0, num(trip.calcAmount ?? net));
-  const fuel = Math.max(0, num(trip.expense));
+  const hasFuelSplit = num(trip.fuelRosneft) > 0 || num(trip.fuelPpr) > 0 || num(trip.fuelOwn) > 0;
+  const fuelRosneft = hasFuelSplit ? Math.max(0, num(trip.fuelRosneft)) : Math.max(0, num(trip.expense));
+  const fuelPpr = Math.max(0, num(trip.fuelPpr));
+  const fuelOwn = Math.max(0, num(trip.fuelOwn));
+  const fuel = hasFuelSplit ? fuelRosneft + fuelPpr : Math.max(0, num(trip.expense));
   const base = Math.max(0, calcAmount - fuel);
   const driverPct = hasNumber(trip.driverShare) ? clamp(num(trip.driverShare), 0, 100) : 45;
   const fines = Math.max(0, num(trip.fines));
   const perDiem = Math.max(0, num(trip.perDiem));
-  const ownExpenses = Math.max(0, num(trip.ownExpenses));
+  const ownExpenses = Math.max(0, num(trip.ownExpenses)) + fuelOwn;
   const driverAmount = base * driverPct / 100 - fines + perDiem + ownExpenses;
   const companyAmount = base - driverAmount;
   const kickback = hasNumber(trip.kickback) ? Math.max(0, num(trip.kickback)) : Math.max(0, net - calcAmount);
   const companyProfit = net - fuel - driverAmount - kickback;
   return {
-    mode, rate, net, gross, vatAmount, calcAmount, fuel, base, driverPct,
+    mode, rate, net, gross, vatAmount, calcAmount, fuel, fuelRosneft, fuelPpr, fuelOwn, base, driverPct,
     fines, perDiem, ownExpenses, driverAmount, companyAmount, kickback, companyProfit
   };
 }
 
-const tripProfit = (trip) => tripCalc(trip).net - num(trip.expense);
+const tripProfit = (trip) => { const calc = tripCalc(trip); return calc.net - calc.fuel - calc.fuelOwn; };
 const inRange = (item, from, to) => {
   const d = normalizeDate(item.date);
   return (!from || d >= from) && (!to || d <= to);
@@ -5764,6 +5784,7 @@ function tripRow(t) {
     <div class="tc tc-money">
       <span class="cell-label">Бензин</span>
       <span class="money out">−${fmtMoney(calc.fuel)}</span>
+      <span class="sub">${[calc.fuelRosneft ? `Роснефть ${fmtMoney(calc.fuelRosneft)}` : '', calc.fuelPpr ? `ППР ${fmtMoney(calc.fuelPpr)}${t.pprCard ? ` · ${t.pprCard}` : ''}` : '', calc.fuelOwn ? `за свои ${fmtMoney(calc.fuelOwn)}` : ''].filter(Boolean).join(' · ') || '—'}</span>
     </div>
     <div class="tc tc-profit">
       <span class="cell-label">Конторе</span>
@@ -5797,6 +5818,9 @@ function renderTripRows() {
   const vat = totalsCalc.reduce((sum, item) => sum + item.vatAmount, 0);
   const driverTotal = totalsCalc.reduce((sum, item) => sum + item.driverAmount, 0);
   const companyTotal = totalsCalc.reduce((sum, item) => sum + item.companyProfit, 0);
+  const rosneftTotal = totalsCalc.reduce((sum, item) => sum + item.fuelRosneft, 0);
+  const pprTotal = totalsCalc.reduce((sum, item) => sum + item.fuelPpr, 0);
+  const ownFuelTotal = totalsCalc.reduce((sum, item) => sum + item.fuelOwn, 0);
   const totals = $('#tripTotals');
   if (totals) {
     totals.innerHTML = `
@@ -5804,6 +5828,9 @@ function renderTripRows() {
       <div class="tt"><span>Счёт</span><b>${fmtMoney(gross)}</b></div>
       <div class="tt"><span>Без НДС</span><b class="in">${fmtMoney(income)}</b></div>
       <div class="tt"><span>НДС</span><b>${fmtMoney(vat)}</b></div>
+      <div class="tt"><span>Роснефть</span><b>${fmtMoney(rosneftTotal)}</b></div>
+      <div class="tt"><span>ППР</span><b>${fmtMoney(pprTotal)}</b></div>
+      <div class="tt"><span>За свои</span><b>${fmtMoney(ownFuelTotal)}</b></div>
       <div class="tt"><span>Водителю</span><b>${fmtMoney(driverTotal)}</b></div>
       <div class="tt"><span>Конторе</span><b class="${companyTotal >= 0 ? 'in' : 'out'}">${fmtMoney(companyTotal)}</b></div>`;
   }
@@ -5959,10 +5986,10 @@ function reportDetailData(from, to) {
   const rows = reportTrips(from, to).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   return {
     title: titles.trips,
-    headers: ['Дата', 'Машина', 'Водитель', 'Организация', 'Маршрут', 'Ставка', 'Счёт', 'Без НДС', 'НДС', 'Бензин', 'Штрафы', 'Суточные', 'За свои', 'Водителю', 'Конторе', 'Откат', 'Маржа'],
+    headers: ['Дата', 'Машина', 'Водитель', 'Организация', 'Маршрут', 'Ставка', 'Счёт', 'Без НДС', 'НДС', 'Роснефть', 'ППР', 'За свои (топливо)', 'Штрафы', 'Суточные', 'Прочие за свои', 'Водителю', 'Конторе', 'Откат', 'Маржа'],
     rows: rows.map(trip => {
       const calc = tripCalc(trip);
-      return [fmtDate(trip.date), trip.carName, trip.driver || '—', trip.org || '—', trip.route || '—', fmtMoney(calc.calcAmount), fmtMoney(calc.gross), fmtMoney(calc.net), fmtMoney(calc.vatAmount), fmtMoney(calc.fuel), fmtMoney(calc.fines), fmtMoney(calc.perDiem), fmtMoney(calc.ownExpenses), fmtMoney(calc.driverAmount), fmtMoney(calc.companyAmount), fmtMoney(calc.kickback), fmtMoney(calc.companyProfit)];
+      return [fmtDate(trip.date), trip.carName, trip.driver || '—', trip.org || '—', trip.route || '—', fmtMoney(calc.calcAmount), fmtMoney(calc.gross), fmtMoney(calc.net), fmtMoney(calc.vatAmount), fmtMoney(calc.fuelRosneft), fmtMoney(calc.fuelPpr), fmtMoney(calc.fuelOwn), fmtMoney(calc.fines), fmtMoney(calc.perDiem), fmtMoney(calc.ownExpenses - calc.fuelOwn), fmtMoney(calc.driverAmount), fmtMoney(calc.companyAmount), fmtMoney(calc.kickback), fmtMoney(calc.companyProfit)];
     })
   };
 }
@@ -8803,6 +8830,43 @@ function updateTripRateHint({ autofill = false } = {}) {
   hint.textContent = priceText;
 }
 
+function updateTripFuelInfo() {
+  const driver = findDriverByName($('#tripDriver')?.value.trim() || '');
+  const pprCards = normalizeCardList(driver?.pprCards);
+  const rosneftCards = normalizeCardList(driver?.rosneftCards);
+  const pprSelect = $('#tripPprCard');
+  if (pprSelect) {
+    const previous = pprSelect.value;
+    pprSelect.innerHTML = pprCards.length
+      ? `<option value="">Без карты</option>${pprCards.map(card => `<option value="${esc(card)}">${esc(card)}</option>`).join('')}`
+      : '<option value="">Нет карты ППР</option>';
+    pprSelect.disabled = !pprCards.length;
+    pprSelect.value = pprCards.includes(previous) ? previous : (pprCards[0] || '');
+  }
+  const rosneftInfo = $('#tripRosneftInfo');
+  if (rosneftInfo) {
+    rosneftInfo.textContent = !driver
+      ? 'Выберите водителя — покажу карты Роснефть.'
+      : rosneftCards.length ? `Карты Роснефть: ${rosneftCards.join(', ')}` : 'У водителя нет карты Роснефть.';
+  }
+  const pprInfo = $('#tripPprInfo');
+  if (pprInfo) {
+    if (!driver) {
+      pprInfo.textContent = 'Выберите водителя — покажу карты и последние операции ППР.';
+    } else {
+      const ops = (state.fuelLog || []).filter(fill => (fill.provider === 'ppr' || pprCards.some(card => sameFuelCard(card, fill.card)))
+        && (pprCards.some(card => sameFuelCard(card, fill.card)) || normKey(fill.driverName) === normKey(driver.name)))
+        .sort((a, b) => String(b.datetime || b.date).localeCompare(String(a.datetime || a.date)));
+      const last = ops[0];
+      pprInfo.textContent = [
+        pprCards.length ? `Карты ППР: ${pprCards.join(', ')}` : 'Карта ППР не привязана.',
+        `В журнале: ${ops.length} операций.`,
+        last ? `Последняя: ${fmtDateTime(last.datetime || last.date)} · ${fmtLiters(last.liters)} л · ${fmtMoney(last.cost)}` : ''
+      ].filter(Boolean).join(' ');
+    }
+  }
+}
+
 function openTripModal(id = null, options = {}) {
   const trip = id ? state.trips.find(t => t.id === id) : null;
   if (!trip && !state.cars.length) {
@@ -8847,7 +8911,10 @@ function openTripModal(id = null, options = {}) {
   $('#tripCalcAmount').value = trip ? num(trip.calcAmount ?? trip.income) : '';
   $('#tripDriverShare').value = trip && hasNumber(trip.driverShare) ? num(trip.driverShare) : 45;
   $('#tripIncome').value = trip ? num(trip.grossAmount ?? trip.income) : '';
-  $('#tripExpense').value = trip ? num(trip.expense) : '';
+  const fuelSplit = trip && (hasNumber(trip.fuelRosneft) || hasNumber(trip.fuelPpr) || hasNumber(trip.fuelOwn));
+  $('#tripFuelRosneft').value = trip ? num(fuelSplit ? trip.fuelRosneft : trip.expense) : '';
+  $('#tripFuelPpr').value = trip ? num(trip.fuelPpr) : '';
+  $('#tripFuelOwn').value = trip ? num(trip.fuelOwn) : '';
   $('#tripVatMode').value = trip?.vatMode || 'none';
   $('#tripVatRate').value = String(trip?.vatRate || 5);
   $('#tripKickback').value = trip && hasNumber(trip.kickback) ? num(trip.kickback) : '';
@@ -8856,6 +8923,8 @@ function openTripModal(id = null, options = {}) {
   $('#tripOwnExpenses').value = trip && num(trip.ownExpenses) > 0 ? num(trip.ownExpenses) : '';
   $('#tripLiters').value = trip && num(trip.liters) > 0 ? num(trip.liters) : '';
   $('#tripNote').value = trip?.note || '';
+  updateTripFuelInfo();
+  if (trip?.pprCard) $('#tripPprCard').value = trip.pprCard;
   updateTripPreview();
   updateTripRateHint();
   openModal('tripModal');
@@ -8876,7 +8945,10 @@ function tripFormDraft() {
     income,
     grossAmount: gross,
     calcAmount: Math.max(0, num($('#tripCalcAmount').value)) || income,
-    expense: Math.max(0, num($('#tripExpense').value)),
+    fuelRosneft: Math.max(0, num($('#tripFuelRosneft').value)),
+    fuelPpr: Math.max(0, num($('#tripFuelPpr').value)),
+    fuelOwn: Math.max(0, num($('#tripFuelOwn').value)),
+    pprCard: $('#tripPprCard')?.value || '',
     driverShare: $('#tripDriverShare').value === '' ? 45 : num($('#tripDriverShare').value),
     vatMode: mode,
     vatRate: rate,
@@ -8899,6 +8971,7 @@ function updateTripPreview() {
     el.textContent = fmtMoney(value);
     el.className = value < 0 ? 'neg' : value > 0 ? 'pos' : '';
   };
+  setAmount('#tripFuelCardsTotal', calc.fuelRosneft + calc.fuelPpr);
   setAmount('#tripBase', calc.base);
   setAmount('#tripDriverAmount', calc.driverAmount);
   setAmount('#tripCompanyAmount', calc.companyAmount);
@@ -8950,7 +9023,11 @@ function saveTrip() {
     kickback: calc.kickback,
     fines: calc.fines,
     perDiem: calc.perDiem,
-    ownExpenses: calc.ownExpenses,
+    ownExpenses: calc.ownExpenses - calc.fuelOwn,
+    fuelRosneft: calc.fuelRosneft,
+    fuelPpr: calc.fuelPpr,
+    fuelOwn: calc.fuelOwn,
+    pprCard: $('#tripPprCard')?.value || '',
     expense: calc.fuel,
     liters: Math.max(0, num($('#tripLiters').value)),
     note: $('#tripNote').value.trim()
@@ -10487,7 +10564,7 @@ function exportTripsCSV(all = false) {
     showToast('Нет рейсов для экспорта', 'error');
     return;
   }
-  const rows = [['Дата', 'Машина', 'Водитель', 'Маршрут', 'Контрагент', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Бензин, ₽', 'Штрафы, ₽', 'Суточные, ₽', 'За свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Топливо, л', 'Комментарий']];
+  const rows = [['Дата', 'Машина', 'Водитель', 'Маршрут', 'Контрагент', 'Организация', 'Ставка без НДС, ₽', 'Счёт клиенту, ₽', 'Доход без НДС, ₽', 'НДС, ₽', 'Роснефть, ₽', 'ППР, ₽', 'За свои (топливо), ₽', 'Штрафы, ₽', 'Суточные, ₽', 'Прочие за свои, ₽', 'Водителю, ₽', 'Конторе, ₽', 'Откат, ₽', 'Маржа компании, ₽', 'Топливо, л', 'Комментарий']];
   list.forEach(t => {
     const calc = tripCalc(t);
     rows.push([
@@ -10501,10 +10578,12 @@ function exportTripsCSV(all = false) {
       csvNum(calc.gross),
       csvNum(calc.net),
       csvNum(calc.vatAmount),
-      csvNum(calc.fuel),
+      csvNum(calc.fuelRosneft),
+      csvNum(calc.fuelPpr),
+      csvNum(calc.fuelOwn),
       csvNum(calc.fines),
       csvNum(calc.perDiem),
-      csvNum(calc.ownExpenses),
+      csvNum(calc.ownExpenses - calc.fuelOwn),
       csvNum(calc.driverAmount),
       csvNum(calc.companyAmount),
       csvNum(calc.kickback),
@@ -11454,9 +11533,10 @@ function bindEvents() {
     renderTrips();
   });
 
-  ['tripIncome', 'tripExpense', 'tripCalcAmount', 'tripDriverShare', 'tripKickback', 'tripFines', 'tripPerDiem', 'tripOwnExpenses'].forEach(id => {
+  ['tripIncome', 'tripFuelRosneft', 'tripFuelPpr', 'tripFuelOwn', 'tripCalcAmount', 'tripDriverShare', 'tripKickback', 'tripFines', 'tripPerDiem', 'tripOwnExpenses'].forEach(id => {
     document.getElementById(id)?.addEventListener('input', updateTripPreview);
   });
+  $('#tripPprCard')?.addEventListener('change', updateTripFuelInfo);
   ['tripVatMode', 'tripVatRate'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', updateTripPreview);
   });
@@ -11521,9 +11601,11 @@ function bindEvents() {
   });
   $('#tripDriver')?.addEventListener('change', event => {
     const driver = findDriverByName(event.target.value);
+    updateTripFuelInfo();
     if (!driver?.carId) return;
     if (state.cars.some(car => car.id === driver.carId)) $('#tripCar').value = driver.carId;
   });
+  $('#tripDriver')?.addEventListener('input', updateTripFuelInfo);
   $('#carFuelMode')?.addEventListener('change', () => {
     const car = state.cars.find(c => c.id === $('#carEditId').value);
     syncFuelModeInputs(car || null);
@@ -11657,7 +11739,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v47';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {

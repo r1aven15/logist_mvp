@@ -18,7 +18,7 @@ h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#4b5563}a{display:inlin
 <div class="box">
   <h1>Обновляем приложение</h1>
   <p>Сейчас очистим старый кэш и откроем новую версию. Данные машин, водителей и заправок не удаляются.</p>
-  <p><a id="fallback" href="app.html?v=v46">Открыть приложение</a></p>
+  <p><a id="fallback" href="app.html?v=v47">Открыть приложение</a></p>
 </div>
 <script>
 (async () => {
@@ -35,7 +35,7 @@ h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#4b5563}a{display:inlin
     }
   } catch (error) {}
   const url = new URL('app.html', location.href);
-  url.searchParams.set('v', 'v46');
+  url.searchParams.set('v', 'v47');
   url.searchParams.set('fresh', String(Date.now()));
   document.getElementById('fallback').href = url.toString();
   location.replace(url.toString());
