@@ -124,7 +124,6 @@ h1,h2,h3,h4,p{margin-top:0}
 }
 .card{
   border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:20px;
-  animation:fadeUp .5s var(--ease) both;
 }
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
 .card-head h2,.card-head h3{margin:0;font-size:16px;font-weight:750;letter-spacing:-.015em}
@@ -267,7 +266,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .month-picker input{height:100%;border:0;background:transparent;color:var(--text);font:inherit;font-weight:650;font-size:13px;outline:none;padding:0}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
-.kpi{position:relative;overflow:hidden;padding:17px 18px;border-radius:var(--radius);box-shadow:var(--shadow-sm);animation:fadeUp .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+.kpi{position:relative;overflow:hidden;padding:17px 18px;border-radius:var(--radius);box-shadow:var(--shadow-sm)}
 .kpi::after{content:"";position:absolute;right:-46px;top:-46px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 68%);pointer-events:none}
 .kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
 .kpi-label{font-size:10.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
@@ -282,7 +281,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .kpi.hero .kpi-ico{background:rgba(255,255,255,.18);color:#fff}
 .kpi.hero .trend{background:rgba(255,255,255,.18);color:#fff}
 
-.profit-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:16px;padding:22px 24px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#312e81,#4f46e5 46%,#7c3aed 70%,#0891b2);box-shadow:0 28px 60px -28px rgba(79,70,229,.9);animation:fadeUp .55s var(--ease) both}
+.profit-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:16px;padding:22px 24px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#312e81,#4f46e5 46%,#7c3aed 70%,#0891b2);box-shadow:0 28px 60px -28px rgba(79,70,229,.9)}
 .profit-banner::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 240px at 85% -20%,rgba(255,255,255,.28),transparent 60%);pointer-events:none}
 .profit-banner::after{content:"";position:absolute;width:240px;height:240px;right:-70px;bottom:-150px;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
 .pb-main{position:relative;z-index:1;min-width:230px}
@@ -312,7 +311,7 @@ h1,h2,h3,h4,p{margin-top:0}
 .chart.compact{height:172px}
 .chart-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}
 .chart-pair{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
-.bar{position:relative;width:min(13px,42%);border-radius:6px 6px 2px 2px;min-height:0;transform-origin:bottom;animation:barGrow .75s var(--ease) both;animation-delay:calc(var(--i,0)*28ms);transition:filter .18s}
+.bar{position:relative;width:min(13px,42%);border-radius:6px 6px 2px 2px;min-height:0;transform-origin:bottom;transition:filter .18s}
 .bar-inc{background:linear-gradient(180deg,#34d399,#059669);box-shadow:0 5px 14px -6px rgba(5,150,105,.6)}
 .bar-exp{background:linear-gradient(180deg,#fb7185,#e11d48);box-shadow:0 5px 14px -6px rgba(225,29,72,.55)}
 .bar:hover{filter:brightness(1.15)}
@@ -397,7 +396,6 @@ h1,h2,h3,h4,p{margin-top:0}
 .car-card{
   position:relative;overflow:hidden;padding:18px;border-radius:var(--radius);
   background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);
-  animation:fadeUp .45s var(--ease) both;animation-delay:calc(var(--i,0)*55ms);
   transition:box-shadow .25s,border-color .25s,transform .25s;
 }
 .car-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-3) 55%,var(--ok))}
@@ -444,7 +442,7 @@ h1,h2,h3,h4,p{margin-top:0}
 
 /* Склад */
 .stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.stock-card{padding:15px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm);animation:fadeUp .4s var(--ease) both;transition:box-shadow .2s,border-color .2s}
+.stock-card{padding:15px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm);transition:box-shadow .2s,border-color .2s}
 .stock-card:hover{box-shadow:var(--shadow-md);border-color:var(--border-strong)}
 .stock-card.low{border-color:color-mix(in srgb,var(--warn) 45%,var(--border))}
 .stock-card.danger{border-color:color-mix(in srgb,var(--danger) 45%,var(--border))}
@@ -726,7 +724,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 .view{display:none}
-.view.active{display:block;animation:fadeIn .3s var(--ease) both}
+.view.active{display:block}
 
 /* ===== Недельная ведомость (демо-прототип) ===== */
 .accounting-week-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -4939,11 +4937,13 @@ function renderAll() {
   }
 }
 
-let renderAllFrame = 0;
+let renderAllTimer = 0;
 function scheduleRenderAll() {
-  if (renderAllFrame) return;
-  const run = () => { renderAllFrame = 0; renderAll(); };
-  renderAllFrame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 0);
+  clearTimeout(renderAllTimer);
+  renderAllTimer = setTimeout(() => {
+    renderAllTimer = 0;
+    renderAll();
+  }, 250);
 }
 
 function statItem(label, value, unit = '') {
@@ -12077,7 +12077,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v49';
+const APP_VERSION = 'v50';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
