@@ -2661,6 +2661,7 @@ enableIndexedDbPersistence(db).catch((error) => {
 // Резервные копии: облачные (Firestore subcollection) и локальные (localStorage).
 const CLOUD_BACKUP_COLLECTION = collection(db, "gazelle_app", "main_data", "backups");
 const LOCAL_CACHE_KEY = "autopark_cloud_cache_v1";
+const VIEW_MODE_KEY = "autopark_view_mode_v1";
 const LOCAL_DAY_PREFIX = "autopark_cloud_day_";
 const LAST_CLOUD_BACKUP_KEY = "autopark_last_cloud_backup";
 const LAST_DEVICE_BACKUP_KEY = "autopark_last_device_backup";
@@ -3712,6 +3713,8 @@ function normalizeState() {
   if (!['light', 'dark'].includes(state.theme)) state.theme = 'light';
   if (state.viewMode === '3d') state.viewMode = 'compact';
   if (!['grid', 'carousel', 'compact'].includes(state.viewMode)) state.viewMode = 'grid';
+  const preferredViewMode = readViewModePref();
+  if (preferredViewMode) state.viewMode = preferredViewMode;
   state.reminderKm = state.reminderKm === undefined || state.reminderKm === null || state.reminderKm === '' ? 1000 : Math.max(0, num(state.reminderKm));
   state.reminderDays = state.reminderDays === undefined || state.reminderDays === null || state.reminderDays === '' ? 30 : Math.max(0, num(state.reminderDays));
   state.notificationsEnabled = state.notificationsEnabled !== false && state.notificationsEnabled !== 'false';
@@ -4272,6 +4275,19 @@ function readLocalCache() {
   }
 }
 
+function readViewModePref() {
+  try {
+    const mode = localStorage.getItem(VIEW_MODE_KEY);
+    return ['grid', 'carousel', 'compact'].includes(mode) ? mode : '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function saveViewModePref() {
+  try { localStorage.setItem(VIEW_MODE_KEY, state.viewMode); } catch (error) {}
+}
+
 function readPendingSave() {
   try {
     const raw = localStorage.getItem(PENDING_SAVE_KEY);
@@ -4302,7 +4318,7 @@ function clearPendingSave() {
 /* --- Слияние с облаком: сохраняем только свои правки, не затирая чужие --- */
 const DRIVERS_REF = collection(db, "gazelle_app", "main_data", "drivers");
 const SYNC_ARRAYS = ['cars', 'trips', 'fuelLog', 'expenses', 'parts', 'toRecords', 'log', 'contractors', 'warehouse', 'snapshots', 'trash'];
-const SYNC_SCALARS = ['company', 'organizations', 'taxSystem', 'taxEmployees', 'taxContrib', 'ndsRate', 'isNdsPayer', 'reminderKm', 'reminderDays', 'notificationsEnabled', 'theme', 'viewMode', 'weeklyDriverRate'];
+const SYNC_SCALARS = ['company', 'organizations', 'taxSystem', 'taxEmployees', 'taxContrib', 'ndsRate', 'isNdsPayer', 'reminderKm', 'reminderDays', 'notificationsEnabled', 'theme', 'weeklyDriverRate'];
 const MAIN_DOC_LIMIT = 900000;
 let lastSyncedMain = null;
 let lastSyncedDrivers = [];
@@ -4397,6 +4413,7 @@ async function performCloudWrite() {
     const cloud = snap.exists() ? { ...snap.data() } : {};
     delete cloud.drivers;
     const next = { ...cloud };
+    delete next.viewMode;
     SYNC_ARRAYS.forEach(key => { next[key] = applyDelta(cloud[key], deltas[key]); });
     Object.assign(next, scalars);
     next.updatedAt = new Date().toISOString();
@@ -11312,6 +11329,7 @@ function bindEvents() {
     const viewButton = event.target.closest('[data-view-set]');
     if (viewButton) {
       state.viewMode = viewButton.dataset.viewSet;
+      saveViewModePref();
       queueSave();
       applyViewMode();
       renderCars();
@@ -12081,7 +12099,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v52';
+const APP_VERSION = 'v53';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
