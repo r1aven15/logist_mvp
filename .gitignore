@@ -1,0 +1,9 @@
+.secrets/
+secrets/
+data/
+backup/private/
+.env
+crm/.env
+outreach/.env
+*.key
+*.pem
