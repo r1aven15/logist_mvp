@@ -12109,6 +12109,18 @@ async function applyAppUpdate(remoteVersion) {
   location.replace(url.toString());
 }
 
+function versionRank(value) {
+  const match = String(value || '').trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/i);
+  if (!match) return null;
+  return Number(match[1]) * 1e6 + Number(match[2] || 0) * 1e3 + Number(match[3] || 0);
+}
+
+function isVersionNewer(remote, local) {
+  const remoteRank = versionRank(remote);
+  const localRank = versionRank(local);
+  return remoteRank !== null && localRank !== null && remoteRank > localRank;
+}
+
 async function checkAppVersion({ auto = false } = {}) {
   if (updateReloading || DEMO || location.protocol === 'file:') return;
   try {
@@ -12120,6 +12132,10 @@ async function checkAppVersion({ auto = false } = {}) {
     if (remoteVersion === APP_VERSION) {
       document.getElementById('appUpdateBanner')?.remove();
       try { sessionStorage.removeItem('autopark_update_attempted'); } catch (error) {}
+      return;
+    }
+    if (!isVersionNewer(remoteVersion, APP_VERSION)) {
+      document.getElementById('appUpdateBanner')?.remove();
       return;
     }
     let attempted = '';
