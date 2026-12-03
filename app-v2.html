@@ -4509,12 +4509,12 @@ async function performCloudWriteV2() {
       const payload = { ...item, _order: index };
       if (byteLength(payload) > 900000) throw new Error('ITEM_TOO_BIG');
       if (!baseMap.has(id) || !sameRecord(baseMap.get(id), payload)) {
-        await addOp(() => batch.set(V2_COLLECTIONS[key].doc(id), payload));
+        await addOp(() => batch.set(doc(V2_COLLECTIONS[key], id), payload));
       }
     }
     for (const item of baseList) {
       const id = v2DocId(key, item, 0);
-      if (!localMap.has(id)) await addOp(() => batch.delete(V2_COLLECTIONS[key].doc(id)));
+      if (!localMap.has(id)) await addOp(() => batch.delete(doc(V2_COLLECTIONS[key], id)));
     }
   }
 
@@ -4549,12 +4549,12 @@ async function performCloudWriteV2() {
         error.driver = driver.name;
         throw error;
       }
-      await addOp(() => batch.set(V2_DRIVERS_REF.doc(id), driver));
+      await addOp(() => batch.set(doc(V2_DRIVERS_REF, id), driver));
     }
   }
   for (const driver of baseDrivers) {
     const id = String(driver.id || '').replace(/\//g, '_');
-    if (id && !localDriverMap.has(id)) await addOp(() => batch.delete(V2_DRIVERS_REF.doc(id)));
+    if (id && !localDriverMap.has(id)) await addOp(() => batch.delete(doc(V2_DRIVERS_REF, id)));
   }
 
   await flush();
