@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Автопарк Контроль — новая версия</title>
+<style>body{font-family:system-ui,sans-serif;padding:24px;background:#f2f5fb;color:#0b1220}a{color:#4f46e5}</style>
+</head>
+<body>
+<p>Открываем новую версию…</p>
+<p><a id="fallback" href="../app-v2.html?v=54">Открыть вручную</a></p>
+<script>
+  const url = new URL('../app-v2.html', location.href);
+  const params = new URLSearchParams(location.search);
+  params.set('v', '54');
+  params.set('fresh', String(Date.now()));
+  url.search = params.toString();
+  url.hash = location.hash;
+  document.getElementById('fallback').href = url.toString();
+  location.replace(url.toString());
+</script>
+</body>
+</html>
