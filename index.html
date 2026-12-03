@@ -1047,6 +1047,11 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .auth-error.show{display:block}
 .auth-submit{width:100%;justify-content:center;padding:13px 18px}
 .auth-note{margin:14px 0 0;font-size:11px;color:var(--muted);text-align:center;line-height:1.45}
+.auth-boot{display:none;align-items:center;gap:10px;padding:8px 0 4px;color:var(--text-2);font-size:13px;font-weight:600}
+.auth-gate.auth-booting .auth-boot{display:flex}
+.auth-gate.auth-booting .auth-card>h1,.auth-gate.auth-booting .auth-card>p,.auth-gate.auth-booting .auth-card>form,.auth-gate.auth-booting .auth-card>.auth-note{display:none}
+.auth-boot i{width:18px;height:18px;flex:0 0 auto;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:authSpin .8s linear infinite}
+@keyframes authSpin{to{transform:rotate(360deg)}}
 body.auth-locked .app{visibility:hidden}
 body.auth-locked{overflow:hidden}
 </style>
@@ -1094,7 +1099,7 @@ body.auth-locked{overflow:hidden}
 }
 </style>
 </head>
-<body>
+<body class="auth-locked">
 <!-- SVG-СПРАЙТ: все иконки интерфейса -->
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></symbol>
@@ -1148,12 +1153,13 @@ body.auth-locked{overflow:hidden}
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 </svg>
 
-<div class="auth-gate" id="authGate">
+<div class="auth-gate auth-booting" id="authGate">
   <div class="auth-card">
     <div class="brand">
       <span class="brand-mark"><svg class="icon"><use href="#i-truck"/></svg></span>
       <span class="brand-text"><strong>Автопарк Контроль</strong><span>рабочий кабинет · 2026</span></span>
     </div>
+    <div class="auth-boot" id="authBoot"><i></i><span>Проверяем вход…</span></div>
     <h1>Вход в приложение</h1>
     <p>Введите логин и пароль, которые выдал администратор. Это защищает данные компании.</p>
     <form id="authForm">
@@ -4647,7 +4653,7 @@ function startCloud(user) {
     normalizeState();
     applyTheme();
     applyViewMode();
-    renderAll();
+    scheduleRenderAll();
   };
 
   onSnapshot(DOC_REF, (docSnap) => {
@@ -4687,7 +4693,7 @@ function startCloud(user) {
       }
       applyTheme();
       applyViewMode();
-      renderAll();
+      scheduleRenderAll();
       if (pending?.state) void flushPendingSave();
       else setSync('saved');
       void maybeCreateCloudBackup('open');
@@ -4735,7 +4741,7 @@ function startCloud(user) {
     state.drivers = mergeCloudIntoLocal(lastSyncedDrivers, state.drivers || [], cloudDrivers, pendingDeletes.drivers);
     normalizeState();
     lastSyncedDrivers = deepClone(state.drivers || []);
-    renderAll();
+    scheduleRenderAll();
   }, () => {});
 
 
@@ -4751,7 +4757,7 @@ function startCloud(user) {
         });
       });
     }
-    renderAll();
+    scheduleRenderAll();
   }, () => {});
 
   onSnapshot(ODOMETER_ANCHORS_REF, snapshot => {
@@ -4919,7 +4925,7 @@ function renderAll() {
   renderSettingsFuelCards();
   renderTrips();
   renderReports();
-  renderAccounting();
+  if (DEMO) renderAccounting();
   renderWeeklyPayroll();
   renderTaxControls();
   const carsBadge = $('#navCarsBadge');
@@ -4931,6 +4937,13 @@ function renderAll() {
     contractorsBadge.textContent = state.contractors.length;
     contractorsBadge.hidden = !state.contractors.length;
   }
+}
+
+let renderAllFrame = 0;
+function scheduleRenderAll() {
+  if (renderAllFrame) return;
+  const run = () => { renderAllFrame = 0; renderAll(); };
+  renderAllFrame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 0);
 }
 
 function statItem(label, value, unit = '') {
@@ -11972,6 +11985,7 @@ function initAuth() {
   const submit = document.getElementById('authSubmit');
   if (DEMO || !gate) {
     gate?.setAttribute('hidden', '');
+    document.body.classList.remove('auth-locked');
     return;
   }
   const fail = (message) => {
@@ -11980,14 +11994,23 @@ function initAuth() {
     errorBox.classList.add('show');
   };
   setPersistence(auth, browserLocalPersistence).catch(() => {});
+  const showLogin = () => {
+    gate.classList.remove('auth-booting');
+    gate.hidden = false;
+  };
+  const bootTimer = setTimeout(() => {
+    if (!gate.hidden) showLogin();
+  }, 8000);
   onAuthStateChanged(auth, (user) => {
+    clearTimeout(bootTimer);
     if (user) {
       gate.hidden = true;
+      gate.classList.remove('auth-booting');
       document.body.classList.remove('auth-locked');
       if (errorBox) errorBox.classList.remove('show');
       startCloud(user);
     } else {
-      gate.hidden = false;
+      showLogin();
       document.body.classList.add('auth-locked');
       setSync('connecting');
     }
@@ -12139,12 +12162,6 @@ async function checkAppVersion({ auto = false } = {}) {
     }
     let attempted = '';
     try { attempted = sessionStorage.getItem('autopark_update_attempted') || ''; } catch (error) {}
-    const busy = saveInFlight || localDirty || readPendingSave() || document.querySelector('.modal-backdrop.open');
-    const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
-    if (auto && !busy && !typing && attempted !== remoteVersion) {
-      await applyAppUpdate(remoteVersion);
-      return;
-    }
     updateBanner(remoteVersion);
   } catch (error) {
     console.warn('Version check:', error);
