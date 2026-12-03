@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f5fb">
 <meta name="description" content="Автопарк Контроль — учёт транспорта, рейсов, ГСМ и налогов">
@@ -12000,7 +12003,7 @@ function initAuth() {
   };
   const bootTimer = setTimeout(() => {
     if (!gate.hidden) showLogin();
-  }, 8000);
+  }, 15000);
   onAuthStateChanged(auth, (user) => {
     clearTimeout(bootTimer);
     if (user) {
@@ -12077,7 +12080,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v52';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
