@@ -5063,21 +5063,6 @@ function startCloud(user) {
   }, () => {});
 }
 
-if (new URLSearchParams(location.search).get('test') === '1') {
-  window.__autoparkTest = {
-    getState: () => state,
-    save: () => saveNow(),
-    addTestContractor: async () => {
-      state.contractors = [...(state.contractors || []), { id: '__test_contractor__', name: 'TEST', role: 'supplier' }];
-      await saveNow();
-    },
-    removeTestContractor: async () => {
-      state.contractors = (state.contractors || []).filter(item => item.id !== '__test_contractor__');
-      await saveNow();
-    }
-  };
-}
-
 /* ============================================================
    4. СЕЛЕКТОРЫ И РАСЧЁТЫ
    ============================================================ */
@@ -12381,7 +12366,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v54';
+const APP_VERSION = 'v55';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {

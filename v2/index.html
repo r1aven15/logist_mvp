@@ -9,11 +9,11 @@
 </head>
 <body>
 <p>Открываем новую версию…</p>
-<p><a id="fallback" href="../app-v2.html?v=54">Открыть вручную</a></p>
+<p><a id="fallback" href="../app-v2.html?v=55">Открыть вручную</a></p>
 <script>
   const url = new URL('../app-v2.html', location.href);
   const params = new URLSearchParams(location.search);
-  params.set('v', '54');
+  params.set('v', '55');
   params.set('fresh', String(Date.now()));
   url.search = params.toString();
   url.hash = location.hash;
