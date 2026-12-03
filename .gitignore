@@ -7,3 +7,5 @@ crm/.env
 outreach/.env
 *.key
 *.pem
+backup/
+restore/*.zip
