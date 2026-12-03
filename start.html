@@ -34,9 +34,20 @@ h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#4b5563}a{display:inlin
       await Promise.all(registrations.map(registration => registration.unregister()));
     }
   } catch (error) {}
+  let version = 'v48';
+  try {
+    const response = await fetch(`version.json?ts=${Date.now()}`, { cache: 'no-store' });
+    if (response.ok) {
+      const data = await response.json();
+      if (data?.version) version = String(data.version);
+    }
+  } catch (error) {}
   const url = new URL('app.html', location.href);
-  url.searchParams.set('v', 'v47');
+  url.searchParams.set('v', version);
   url.searchParams.set('fresh', String(Date.now()));
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo !== null) url.searchParams.set('demo', demo);
+  if (location.hash) url.hash = location.hash;
   document.getElementById('fallback').href = url.toString();
   location.replace(url.toString());
 })();
