@@ -18,7 +18,7 @@ h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#4b5563}a{display:inlin
 <div class="box">
   <h1>Обновляем приложение</h1>
   <p>Сейчас очистим старый кэш и откроем новую версию. Данные машин, водителей и заправок не удаляются.</p>
-  <p><a id="fallback" href="app.html?v=v50">Открыть приложение</a></p>
+  <p><a id="fallback" href="app.html?v=v52">Открыть приложение</a></p>
 </div>
 <script>
 (async () => {
@@ -34,7 +34,7 @@ h1{margin:0 0 8px;font-size:22px}p{margin:0 0 18px;color:#4b5563}a{display:inlin
       await Promise.all(registrations.map(registration => registration.unregister()));
     }
   } catch (error) {}
-  let version = 'v50';
+  let version = 'v52';
   try {
     const response = await fetch(`version.json?ts=${Date.now()}`, { cache: 'no-store' });
     if (response.ok) {
