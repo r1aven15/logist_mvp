@@ -131,7 +131,7 @@
   .screen-panel.active{display:grid;animation:panelIn .34s ease both}
   @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .screen-frame{border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
-  .screen-frame img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;background:#eef0f7}
+  .screen-frame img{width:100%;aspect-ratio:16/10;object-fit:contain;object-position:top left;background:#eef0f7}
   .screen-copy .tag{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(91,75,219,.08);color:#4b3fc4;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
   .screen-copy h3{margin:13px 0 8px;font-size:26px;line-height:1.05;letter-spacing:-.04em}
   .screen-copy p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
@@ -155,7 +155,7 @@
   .spot-list li{display:flex;gap:9px;align-items:flex-start;color:rgba(255,255,255,.86);font-size:12px;line-height:1.45;font-weight:650}
   .spot-list li::before{content:"";width:6px;height:6px;margin-top:5px;border-radius:50%;background:#69e3c1;flex:0 0 auto;box-shadow:0 0 0 4px rgba(105,227,193,.12)}
   .spot-shot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.30);transform:rotate(1.2deg)}
-  .spot-shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+  .spot-shot img{width:100%;aspect-ratio:2200/1250;object-fit:contain;object-position:top left;background:#0e1630}
   .note{margin-top:18px;color:rgba(255,255,255,.45);font-size:10.5px;font-weight:650}
   .features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .feature{
@@ -167,6 +167,14 @@
   .feature .ico svg{width:18px;height:18px}
   .feature h3{margin:14px 0 6px;font-size:14px;letter-spacing:-.02em}
   .feature p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.55}
+  .phone-section{display:grid;grid-template-columns:.9fr 1.1fr;gap:36px;align-items:center;padding:34px 0 10px}
+  .phone-copy h2{margin:0 0 10px;font-size:clamp(28px,3.8vw,44px);letter-spacing:-.05em;line-height:1.02}
+  .phone-copy p{margin:0;max-width:420px;color:var(--muted);font-size:13px;line-height:1.65}
+  .phone-stage{display:flex;justify-content:center;align-items:center;min-height:420px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(140deg,rgba(255,255,255,.74),rgba(255,255,255,.34));box-shadow:var(--shadow-sm);overflow:hidden;position:relative}
+  .phone-stage::before{content:"";position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(8,166,201,.16),transparent 68%);left:-120px;bottom:-150px}
+  .phone{position:relative;z-index:1;width:270px;padding:8px;border-radius:40px;background:linear-gradient(150deg,#1c2440,#0b1220);box-shadow:0 26px 50px rgba(11,18,32,.30)}
+  .phone::before{content:"";position:absolute;top:13px;left:50%;transform:translateX(-50%);width:78px;height:17px;border-radius:999px;background:#0b1220;z-index:2}
+  .phone img{width:100%;height:auto;border-radius:33px;display:block;background:#f5f6fb}
   .privacy{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start;padding:58px 0 10px}
   .privacy h2{margin:0 0 10px;font-size:clamp(27px,3.4vw,40px);letter-spacing:-.045em;line-height:1.03}
   .privacy p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
@@ -208,6 +216,7 @@
     .screen-frame img{aspect-ratio:16/10}
     .spot-grid{grid-template-columns:1fr;gap:24px}
     .features{grid-template-columns:1fr 1fr}
+    .phone-section{grid-template-columns:1fr;gap:18px}
     .privacy{grid-template-columns:1fr;gap:18px}
   }
   @media (max-width:680px){
@@ -230,6 +239,8 @@
     .screen-copy h3{font-size:23px}
     .spot-card{border-radius:24px}
     .features{grid-template-columns:1fr}
+    .phone{width:238px}
+    .phone-stage{min-height:360px}
     .privacy-grid{grid-template-columns:1fr}
     .cta{padding:46px 0 34px}
     .footer-inner{display:block}
@@ -298,10 +309,10 @@
     </div>
     <div class="tour-shell">
       <div class="tour-nav" role="tablist" aria-label="Экраны демонстрации">
-        <button class="tour-tab" role="tab" aria-selected="true" aria-controls="panel-dashboard" data-screen="dashboard"><span class="num">01</span>Дашборд</button>
-        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-trips" data-screen="trips"><span class="num">02</span>Рейсы</button>
-        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-drivers" data-screen="drivers"><span class="num">03</span>Водители и карты</button>
-        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-accounting" data-screen="accounting"><span class="num">04</span>Ведомость</button>
+        <button class="tour-tab" id="tab-dashboard" role="tab" aria-selected="true" aria-controls="panel-dashboard" data-screen="dashboard"><span class="num">01</span>Дашборд</button>
+        <button class="tour-tab" id="tab-trips" role="tab" aria-selected="false" aria-controls="panel-trips" data-screen="trips"><span class="num">02</span>Рейсы</button>
+        <button class="tour-tab" id="tab-drivers" role="tab" aria-selected="false" aria-controls="panel-drivers" data-screen="drivers"><span class="num">03</span>Водители и карты</button>
+        <button class="tour-tab" id="tab-accounting" role="tab" aria-selected="false" aria-controls="panel-accounting" data-screen="accounting"><span class="num">04</span>Ведомость</button>
       </div>
       <div class="tour-view">
         <div class="screen-panel active" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
@@ -332,7 +343,7 @@
           </div>
         </div>
         <div class="screen-panel" id="panel-accounting" role="tabpanel" aria-labelledby="tab-accounting">
-          <div class="screen-frame"><img src="demo-assets/accounting.png" alt="Экран недельной ведомости" width="1440" height="900" loading="lazy"></div>
+          <div class="screen-frame"><img src="demo-assets/accounting-wide.png" alt="Экран недельной ведомости" width="2200" height="1250" loading="lazy"></div>
           <div class="screen-copy">
             <span class="tag">ведомость</span>
             <h3>Неделя как у бухгалтера</h3>
@@ -358,7 +369,7 @@
           </ul>
           <div class="note">На скриншоте — тестовые данные демо-парка. Реальные суммы и контрагенты не раскрываются.</div>
         </div>
-        <div class="spot-shot"><img src="demo-assets/accounting.png" alt="Ведомость с топливными картами" width="1440" height="900" loading="lazy"></div>
+        <div class="spot-shot"><img src="demo-assets/accounting-wide.png" alt="Ведомость с топливными картами" width="2200" height="1250" loading="lazy"></div>
       </div>
     </div>
   </section>
@@ -389,6 +400,18 @@
         <h3>С телефона</h3>
         <p>Интерфейс подстраивается под экран: удобно показать в дороге или на встрече.</p>
       </article>
+    </div>
+  </section>
+
+  <section class="phone-section wrap reveal" id="mobile">
+    <div class="phone-copy">
+      <span class="kicker">на телефоне</span>
+      <h2>Тот же пульт,<br>только в кармане</h2>
+      <p>Директору не нужен ноутбук, чтобы посмотреть пробег, топливо и прибыль. Интерфейс перестраивается под узкий экран, а важные цифры остаются крупными.</p>
+      <ul class="checks"><li>Дашборд и ключевые суммы</li><li>Рейсы, карты и ведомость</li><li>Без отдельного «приложения водителя»</li></ul>
+    </div>
+    <div class="phone-stage">
+      <div class="phone"><img src="demo-assets/mobile.png" alt="Дашборд автопарка на телефоне" width="390" height="844" loading="lazy"></div>
     </div>
   </section>
 
