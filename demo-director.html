@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#f5f6fb">
+<title>Автопарк Контроль — демонстрация для руководителя</title>
+<style>
+  :root{
+    --ink:#0b1220;--ink-2:#1b2538;--muted:#667085;--muted-2:#8b93a5;
+    --paper:#f5f6fb;--card:#ffffff;--line:rgba(11,18,32,.10);--line-2:rgba(11,18,32,.06);
+    --violet:#5b4bdb;--violet-2:#7c5cff;--cyan:#08a6c9;--mint:#0f9f7a;--rose:#e05268;
+    --shadow:0 24px 70px rgba(22,29,54,.14);--shadow-sm:0 10px 30px rgba(22,29,54,.09);
+    --radius:24px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);background:var(--paper);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(900px 620px at 8% -8%, rgba(124,92,255,.20), transparent 62%),
+      radial-gradient(800px 560px at 96% 2%, rgba(8,166,201,.16), transparent 60%),
+      radial-gradient(700px 520px at 52% 100%, rgba(15,159,122,.10), transparent 65%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;
+    background-image:radial-gradient(rgba(11,18,32,.18) .5px, transparent .5px);
+    background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 72%);
+  }
+  a{color:inherit}
+  img{max-width:100%;display:block}
+  button{font:inherit}
+  .wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+  .topbar{
+    position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);
+    background:rgba(245,246,251,.76);border-bottom:1px solid var(--line-2);
+  }
+  .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+  .mark{
+    width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;
+    color:#fff;background:linear-gradient(135deg,var(--violet),var(--cyan));
+    box-shadow:0 10px 24px rgba(91,75,219,.28);
+  }
+  .mark svg{width:22px;height:22px}
+  .brand b{display:block;font-size:14px;letter-spacing:-.02em;line-height:1.15}
+  .brand small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+  .top-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;
+    border:1px solid rgba(91,75,219,.20);background:rgba(91,75,219,.07);
+    color:#4436b8;font-size:11.5px;font-weight:750;white-space:nowrap;
+  }
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(15,159,122,.14)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;
+    border-radius:12px;border:1px solid transparent;text-decoration:none;font-size:13px;font-weight:800;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s ease;cursor:pointer;white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--violet),#7b61ff 52%,var(--cyan));box-shadow:0 12px 28px rgba(91,75,219,.28)}
+  .btn-primary:hover{box-shadow:0 16px 36px rgba(91,75,219,.34)}
+  .btn-ghost{color:var(--ink);background:rgba(255,255,255,.64);border-color:var(--line)}
+  .btn-ghost:hover{background:#fff}
+  .btn svg{width:16px;height:16px}
+  .hero{padding:76px 0 30px}
+  .hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:46px;align-items:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#4b3fc4;font-size:11.5px;font-weight:800;letter-spacing:.10em;text-transform:uppercase}
+  .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 5px rgba(8,166,201,.12)}
+  h1{margin:17px 0 18px;font-size:clamp(46px,6.6vw,88px);line-height:.93;letter-spacing:-.055em;font-weight:850}
+  h1 span{background:linear-gradient(110deg,var(--violet) 8%,#6f5bff 38%,var(--cyan) 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{max-width:560px;margin:0;color:var(--muted);font-size:16.5px;line-height:1.62}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:27px}
+  .trust{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:20px;color:var(--muted-2);font-size:11.5px;font-weight:700}
+  .trust span{display:inline-flex;align-items:center;gap:6px}
+  .trust span::before{content:"✓";color:var(--mint);font-weight:900}
+  .hero-visual{position:relative;min-width:0}
+  .window{
+    position:relative;border-radius:26px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.8);
+    box-shadow:var(--shadow);transform:perspective(1200px) rotateY(-4deg) rotateX(1deg);transition:transform .5s ease;
+  }
+  .hero-visual:hover .window{transform:perspective(1200px) rotateY(0) rotateX(0)}
+  .window-bar{display:flex;align-items:center;gap:6px;padding:10px 12px;background:#f0f1f7;border-bottom:1px solid var(--line-2)}
+  .window-bar i{width:8px;height:8px;border-radius:50%;background:#d4d6e2}
+  .window-bar i:nth-child(1){background:#ff7a7a}.window-bar i:nth-child(2){background:#ffc45c}.window-bar i:nth-child(3){background:#54d39b}
+  .window-bar span{margin-left:8px;color:var(--muted-2);font-size:10px;font-weight:700;letter-spacing:.04em}
+  .window img{width:100%;height:auto;object-fit:cover;object-position:top left}
+  .float{
+    position:absolute;z-index:2;display:grid;gap:1px;padding:11px 13px;border-radius:14px;
+    background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 16px 40px rgba(22,29,54,.16);animation:floaty 6s ease-in-out infinite;
+  }
+  .float b{font-size:19px;letter-spacing:-.03em;line-height:1}
+  .float span{color:var(--muted-2);font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+  .float small{color:var(--muted);font-size:10px;font-weight:650}
+  .float.a{right:-16px;top:24%}
+  .float.b{left:-18px;bottom:13%;animation-delay:-2.6s}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0}
+  .metric{
+    padding:16px 17px;border:1px solid var(--line);border-radius:17px;background:rgba(255,255,255,.62);
+    backdrop-filter:blur(12px);box-shadow:0 8px 22px rgba(22,29,54,.05);
+  }
+  .metric span{display:block;color:var(--muted-2);font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+  .metric b{display:block;margin-top:5px;font-size:24px;letter-spacing:-.04em;line-height:1}
+  .metric small{display:block;margin-top:5px;color:var(--muted);font-size:11px;font-weight:600}
+  .section{padding:74px 0}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+  .section-head h2{margin:0;font-size:clamp(28px,3.6vw,46px);letter-spacing:-.045em;line-height:1.02}
+  .section-head p{max-width:460px;margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+  .kicker{display:block;margin-bottom:9px;color:#4b3fc4;font-size:10.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+  .tour-shell{display:grid;grid-template-columns:238px minmax(0,1fr);gap:16px;align-items:start}
+  .tour-nav{display:grid;gap:7px;position:sticky;top:86px}
+  .tour-tab{
+    display:flex;align-items:center;gap:10px;width:100%;padding:12px 13px;border-radius:13px;
+    border:1px solid transparent;background:transparent;color:var(--muted);font-size:12.5px;font-weight:750;text-align:left;cursor:pointer;
+    transition:background .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .tour-tab .num{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:rgba(11,18,32,.05);font-size:10px;font-weight:850;color:var(--muted-2);flex:0 0 auto}
+  .tour-tab:hover{background:rgba(255,255,255,.58);color:var(--ink)}
+  .tour-tab[aria-selected="true"]{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:var(--shadow-sm)}
+  .tour-tab[aria-selected="true"] .num{color:#fff;background:linear-gradient(135deg,var(--violet),var(--cyan))}
+  .tour-view{min-width:0}
+  .screen-panel{display:none;grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);gap:20px;align-items:center}
+  .screen-panel.active{display:grid;animation:panelIn .34s ease both}
+  @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .screen-frame{border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+  .screen-frame img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;background:#eef0f7}
+  .screen-copy .tag{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(91,75,219,.08);color:#4b3fc4;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .screen-copy h3{margin:13px 0 8px;font-size:26px;line-height:1.05;letter-spacing:-.04em}
+  .screen-copy p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+  .checks{display:grid;gap:7px;margin:16px 0 0;padding:0;list-style:none}
+  .checks li{display:flex;gap:8px;align-items:flex-start;color:var(--ink-2);font-size:11.5px;line-height:1.45;font-weight:650}
+  .checks li::before{content:"✓";display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(15,159,122,.12);color:var(--mint);font-size:10px;font-weight:900;flex:0 0 auto;margin-top:1px}
+  .spotlight{padding:16px 0 20px}
+  .spot-card{
+    position:relative;overflow:hidden;border-radius:32px;padding:clamp(24px,4vw,50px);
+    background:linear-gradient(125deg,#0e1630 0%,#17214a 48%,#11384c 100%);color:#fff;
+    box-shadow:0 34px 80px rgba(14,22,48,.32);
+  }
+  .spot-card::before{content:"";position:absolute;width:620px;height:620px;right:-220px;top:-330px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.55),transparent 68%)}
+  .spot-card::after{content:"";position:absolute;width:520px;height:520px;left:-250px;bottom:-330px;border-radius:50%;background:radial-gradient(circle,rgba(8,166,201,.38),transparent 70%)}
+  .spot-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:34px;align-items:center}
+  .spot-copy .kicker{color:#a99bff}
+  .spot-copy h2{margin:0 0 13px;font-size:clamp(30px,4.2vw,50px);line-height:1;letter-spacing:-.05em}
+  .spot-copy h2 em{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:#b9f3ff}
+  .spot-copy p{margin:0;max-width:440px;color:rgba(255,255,255,.72);font-size:13.5px;line-height:1.65}
+  .spot-list{display:grid;gap:9px;margin:20px 0 0;padding:0;list-style:none}
+  .spot-list li{display:flex;gap:9px;align-items:flex-start;color:rgba(255,255,255,.86);font-size:12px;line-height:1.45;font-weight:650}
+  .spot-list li::before{content:"";width:6px;height:6px;margin-top:5px;border-radius:50%;background:#69e3c1;flex:0 0 auto;box-shadow:0 0 0 4px rgba(105,227,193,.12)}
+  .spot-shot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.30);transform:rotate(1.2deg)}
+  .spot-shot img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+  .note{margin-top:18px;color:rgba(255,255,255,.45);font-size:10.5px;font-weight:650}
+  .features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .feature{
+    padding:19px 18px;border:1px solid var(--line);border-radius:19px;background:rgba(255,255,255,.66);
+    transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+  }
+  .feature:hover{transform:translateY(-3px);background:#fff;box-shadow:var(--shadow-sm)}
+  .feature .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:rgba(91,75,219,.08);color:var(--violet)}
+  .feature .ico svg{width:18px;height:18px}
+  .feature h3{margin:14px 0 6px;font-size:14px;letter-spacing:-.02em}
+  .feature p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.55}
+  .privacy{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start;padding:58px 0 10px}
+  .privacy h2{margin:0 0 10px;font-size:clamp(27px,3.4vw,40px);letter-spacing:-.045em;line-height:1.03}
+  .privacy p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+  .privacy-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .privacy-item{padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.62)}
+  .privacy-item b{display:block;font-size:11.5px}
+  .privacy-item span{display:block;margin-top:4px;color:var(--muted);font-size:10.5px;line-height:1.45}
+  .cta{padding:66px 0 50px;text-align:center}
+  .cta-box{
+    position:relative;overflow:hidden;padding:clamp(28px,5vw,56px);border-radius:30px;
+    background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.62));
+    border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  }
+  .cta-box::before{content:"";position:absolute;width:420px;height:420px;left:50%;top:-330px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(91,75,219,.16),transparent 68%)}
+  .cta h2{position:relative;margin:0 0 10px;font-size:clamp(28px,4vw,46px);letter-spacing:-.05em;line-height:1}
+  .cta p{position:relative;margin:0 auto 22px;max-width:520px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .cta-actions{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:9px}
+  .cta-meta{position:relative;display:block;margin-top:16px;color:var(--muted-2);font-size:10.5px;font-weight:650}
+  footer{padding:0 0 34px;color:var(--muted-2);font-size:10.5px}
+  .footer-inner{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-top:20px;border-top:1px solid var(--line)}
+  footer a{text-decoration:none;font-weight:750;color:var(--muted)}
+  footer a:hover{color:var(--violet)}
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+    .reveal{opacity:1;transform:none}
+  }
+  @media (max-width:1000px){
+    .hero-grid{grid-template-columns:1fr;gap:30px}
+    .hero{padding-top:52px}
+    .hero-visual{max-width:720px}
+    .window{transform:none}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .tour-shell{grid-template-columns:1fr}
+    .tour-nav{position:static;display:flex;overflow:auto;gap:7px;padding-bottom:3px}
+    .tour-tab{width:auto;flex:0 0 auto}
+    .screen-panel{grid-template-columns:1fr}
+    .screen-frame img{aspect-ratio:16/10}
+    .spot-grid{grid-template-columns:1fr;gap:24px}
+    .features{grid-template-columns:1fr 1fr}
+    .privacy{grid-template-columns:1fr;gap:18px}
+  }
+  @media (max-width:680px){
+    .wrap{width:min(100% - 28px,1180px)}
+    .topbar-inner{padding:11px 0}
+    .brand small{display:none}
+    .pill{display:none}
+    .hero{padding:38px 0 18px}
+    h1{font-size:clamp(42px,13vw,62px)}
+    .lead{font-size:14.5px}
+    .hero-actions .btn{flex:1 1 auto}
+    .float.a{right:-6px;top:18%;transform:scale(.9)}
+    .float.b{left:-6px;bottom:10%;transform:scale(.9)}
+    .metrics{gap:8px;margin-top:20px}
+    .metric{padding:13px 14px}
+    .metric b{font-size:20px}
+    .section{padding:52px 0}
+    .section-head{display:block}
+    .section-head p{margin-top:10px}
+    .screen-copy h3{font-size:23px}
+    .spot-card{border-radius:24px}
+    .features{grid-template-columns:1fr}
+    .privacy-grid{grid-template-columns:1fr}
+    .cta{padding:46px 0 34px}
+    .footer-inner{display:block}
+  }
+  @media print{
+    .topbar,.hero-actions,.tour-nav,.cta,.float,footer{display:none!important}
+    body::before,body::after{display:none}
+    .hero,.section,.spotlight{padding:14px 0}
+    .window,.spot-shot,.screen-frame{box-shadow:none;transform:none}
+    .screen-panel{display:grid!important;grid-template-columns:1fr 1fr;page-break-inside:avoid;margin-bottom:18px}
+  }
+</style>
+</head>
+<body id="top">
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="Автопарк Контроль — наверх">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5h10.5v8H3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.5 10h4.2l3 3v2.5h-7.2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7" cy="17" r="1.8" stroke="currentColor" stroke-width="1.7"/><circle cx="17" cy="17" r="1.8" stroke="currentColor" stroke-width="1.7"/><path d="M8.8 17h6.4" stroke="currentColor" stroke-width="1.7"/></svg>
+      </span>
+      <span><b>Автопарк Контроль</b><small>демонстрация для руководителя</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="pill"><i></i> Демо · без реальных данных</span>
+      <a class="btn btn-ghost" href="#tour">Смотреть тур</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot"></span> версия для показа · v56</div>
+        <h1>Весь автопарк.<br><span>Один экран.</span></h1>
+        <p class="lead">Машины, рейсы, топливные карты, ведомость и зарплата — в одном окне. Ниже короткий тур по интерфейсу на тестовых данных: можно показать с телефона или с большого экрана.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#tour">Открыть тур
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#statement">Ведомость и карты</a>
+        </div>
+        <div class="trust"><span>без входа</span><span>тестовые данные</span><span>работает на телефоне</span></div>
+      </div>
+      <div class="hero-visual">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Автопарк Контроль · дашборд</span></div>
+          <img src="demo-assets/dashboard.png" alt="Дашборд автопарка: пробег, топливо, доход, расход и прибыль" width="1440" height="900" fetchpriority="high">
+        </div>
+        <div class="float a"><span>Рейсы</span><b>59</b><small>за месяц</small></div>
+        <div class="float b"><span>Топливо</span><b>690 л</b><small>в баках</small></div>
+      </div>
+    </div>
+    <div class="metrics reveal">
+      <div class="metric"><span>Машины</span><b>4</b><small>в демо-парке</small></div>
+      <div class="metric"><span>Рейсы</span><b>59</b><small>за месяц</small></div>
+      <div class="metric"><span>Доход</span><b>586 600 ₽</b><small>тестовая выручка</small></div>
+      <div class="metric"><span>Прибыль</span><b>522 283 ₽</b><small>до выплат водителям</small></div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="tour">
+    <div class="section-head reveal">
+      <div><span class="kicker">короткий тур</span><h2>Что видно<br>руководителю</h2></div>
+      <p>Четыре экрана — от общей картины до недельной ведомости. Все цифры в демо тестовые и не связаны с рабочей базой.</p>
+    </div>
+    <div class="tour-shell">
+      <div class="tour-nav" role="tablist" aria-label="Экраны демонстрации">
+        <button class="tour-tab" role="tab" aria-selected="true" aria-controls="panel-dashboard" data-screen="dashboard"><span class="num">01</span>Дашборд</button>
+        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-trips" data-screen="trips"><span class="num">02</span>Рейсы</button>
+        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-drivers" data-screen="drivers"><span class="num">03</span>Водители и карты</button>
+        <button class="tour-tab" role="tab" aria-selected="false" aria-controls="panel-accounting" data-screen="accounting"><span class="num">04</span>Ведомость</button>
+      </div>
+      <div class="tour-view">
+        <div class="screen-panel active" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+          <div class="screen-frame"><img src="demo-assets/dashboard.png" alt="Экран дашборда" width="1440" height="900" loading="lazy"></div>
+          <div class="screen-copy">
+            <span class="tag">общая картина</span>
+            <h3>Пульт на один взгляд</h3>
+            <p>Пробег, топливо, доход, расход и прибыль до выплат — без ручной сборки из таблиц.</p>
+            <ul class="checks"><li>Напоминания по ТО и страховке</li><li>Доход по организациям</li><li>Динамика за 12 месяцев</li></ul>
+          </div>
+        </div>
+        <div class="screen-panel" id="panel-trips" role="tabpanel" aria-labelledby="tab-trips">
+          <div class="screen-frame"><img src="demo-assets/trips.png" alt="Экран рейсов" width="1440" height="900" loading="lazy"></div>
+          <div class="screen-copy">
+            <span class="tag">рейсы и маржа</span>
+            <h3>Каждый рейс — в деньгах</h3>
+            <p>Заказчик, маршрут, доход и расход рейса собираются в одну строку. Видно, что зарабатывает, а что тянет вниз.</p>
+            <ul class="checks"><li>Фильтры по машине и водителю</li><li>Маржа по каждому рейсу</li><li>Быстрый экспорт в Excel</li></ul>
+          </div>
+        </div>
+        <div class="screen-panel" id="panel-drivers" role="tabpanel" aria-labelledby="tab-drivers">
+          <div class="screen-frame"><img src="demo-assets/drivers.png" alt="Экран водителей и топливных карт" width="1440" height="900" loading="lazy"></div>
+          <div class="screen-copy">
+            <span class="tag">водители и карты</span>
+            <h3>Карты привязаны к людям</h3>
+            <p>Номера топливных карт видны в карточке водителя, а заправки по ним попадают в расчёт.</p>
+            <ul class="checks"><li>Карта, машина и водитель вместе</li><li>Статусы заправок</li><li>Без ручного переноса в таблицу</li></ul>
+          </div>
+        </div>
+        <div class="screen-panel" id="panel-accounting" role="tabpanel" aria-labelledby="tab-accounting">
+          <div class="screen-frame"><img src="demo-assets/accounting.png" alt="Экран недельной ведомости" width="1440" height="900" loading="lazy"></div>
+          <div class="screen-copy">
+            <span class="tag">ведомость</span>
+            <h3>Неделя как у бухгалтера</h3>
+            <p>Водители, дни, топливо, карты, удержания, доплаты и зарплата — в одном листе.</p>
+            <ul class="checks"><li>Карты входят в топливо</li><li>Зарплата считается автоматически</li><li>Печать и CSV для Excel</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="spotlight wrap" id="statement">
+    <div class="spot-card reveal">
+      <div class="spot-grid">
+        <div class="spot-copy">
+          <span class="kicker">главное изменение</span>
+          <h2>Карты больше<br><em>не теряются</em></h2>
+          <p>Раньше заправки по топливным картам могли остаться без машины и выпасть из недели. Теперь они попадают в топливо водителя, влияют на зарплату и остаются видны в ведомости.</p>
+          <ul class="spot-list">
+            <li>Заправка по карте учитывается в топливе и в зарплате</li>
+            <li>Заправка без привязки не исчезает — показывается отдельно</li>
+            <li>Ведомость открывается на последней закрытой неделе</li>
+          </ul>
+          <div class="note">На скриншоте — тестовые данные демо-парка. Реальные суммы и контрагенты не раскрываются.</div>
+        </div>
+        <div class="spot-shot"><img src="demo-assets/accounting.png" alt="Ведомость с топливными картами" width="1440" height="900" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="features">
+    <div class="section-head reveal">
+      <div><span class="kicker">что внутри</span><h2>Не только<br>красивая картинка</h2></div>
+      <p>Каждый блок отвечает на вопрос руководителя: где деньги, где риск и кто за это отвечает.</p>
+    </div>
+    <div class="features reveal">
+      <article class="feature">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V7m0 11h16M7 15l3-4 3 2 4-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Деньги по рейсам</h3>
+        <p>Доход, расход и маржа собираются по каждому рейсу, машине и заказчику.</p>
+      </article>
+      <article class="feature">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8h16v10H4z" stroke="currentColor" stroke-width="1.8"/><path d="M4 11h16M8 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Топливные карты</h3>
+        <p>Карта, водитель и машина связаны. Заправки не выпадают из расчёта.</p>
+      </article>
+      <article class="feature">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Ведомость как в Excel</h3>
+        <p>Неделя с субботы по пятницу, дни, удержания и зарплата — готово к печати.</p>
+      </article>
+      <article class="feature">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2.4" stroke="currentColor" stroke-width="1.8"/><path d="M10 18.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>С телефона</h3>
+        <p>Интерфейс подстраивается под экран: удобно показать в дороге или на встрече.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="privacy wrap reveal">
+    <div>
+      <span class="kicker">почему это безопасно показывать</span>
+      <h2>Результат,<br>а не внутренняя кухня</h2>
+      <p>Это статическая презентация. Здесь только экраны и тестовые данные: без рабочей базы, ключей доступа, исходного кода и логики приложения. Ссылку можно спокойно отправить руководителю.</p>
+    </div>
+    <div class="privacy-grid">
+      <div class="privacy-item"><b>Без входа</b><span>Не нужен пароль и аккаунт Firebase.</span></div>
+      <div class="privacy-item"><b>Без реальных данных</b><span>Только демо-парк и вымышленные контрагенты.</span></div>
+      <div class="privacy-item"><b>Без исходников</b><span>Никакой бизнес-логики в этой странице.</span></div>
+      <div class="privacy-item"><b>Для телефона</b><span>Адаптивная вёрстка и крупные акценты.</span></div>
+    </div>
+  </section>
+
+  <section class="cta wrap" id="contact">
+    <div class="cta-box reveal">
+      <h2>Показать на вашем примере?</h2>
+      <p>Соберу такой же контур под ваш парк: машины, рейсы, топливные карты и ведомость. Без переноса хаоса из десятка таблиц.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="mailto:vsend15@mail.ru?subject=%D0%94%D0%B5%D0%BC%D0%BE%D0%BD%D1%81%D1%82%D1%80%D0%B0%D1%86%D0%B8%D1%8F%20%C2%AB%D0%90%D0%B2%D1%82%D0%BE%D0%BF%D0%B0%D1%80%D0%BA%20%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8C%C2%BB">Запросить демонстрацию</a>
+        <a class="btn btn-ghost" href="#tour">Вернуться к туру</a>
+      </div>
+      <span class="cta-meta">Владимир · Красноярск · «Автопарк Контроль»</span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© 2026 «Автопарк Контроль» · демонстрация v56</span>
+    <span>Тестовые данные · <a href="#top">наверх ↑</a></span>
+  </div>
+</footer>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll('[data-screen]'));
+  const panels = Array.from(document.querySelectorAll('.screen-panel'));
+  function selectScreen(name, focus = false) {
+    tabs.forEach(tab => {
+      const active = tab.dataset.screen === name;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focus) tab.focus();
+    });
+    panels.forEach(panel => panel.classList.toggle('active', panel.id === 'panel-' + name));
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectScreen(tab.dataset.screen));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      selectScreen(next.dataset.screen, true);
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(element => observer.observe(element));
+  } else {
+    document.querySelectorAll('.reveal').forEach(element => element.classList.add('in'));
+  }
+</script>
+</body>
+</html>

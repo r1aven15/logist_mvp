@@ -4206,9 +4206,9 @@ function buildDemoState() {
   const demoCardWeekStart = startOfWeekISO(defaultSalaryWeekDate());
   driverProfiles.forEach((driver, index) => {
     const car = cars.find(item => item.id === driver.carId) || cars[index % cars.length];
-    [0, 2, 4].forEach((offset, cardIndex) => {
+    [0, 4].forEach((offset, cardIndex) => {
       const date = accountingAddDays(demoCardWeekStart, offset);
-      const liters = 42 + index * 5 + cardIndex * 7;
+      const liters = 28 + index * 3 + cardIndex * 4;
       fuelLog.push({
         id: `demo-card-${index}-${cardIndex}`,
         date,
@@ -4220,7 +4220,7 @@ function buildDemoState() {
         card: driver.pprCards[0],
         provider: 'ppr',
         source: 'card',
-        status: cardIndex === 2 ? 'pending' : 'confirmed',
+        status: cardIndex === 1 ? 'pending' : 'confirmed',
         liters,
         cost: Math.round(liters * 68),
         station: 'ППР · АЗС',
