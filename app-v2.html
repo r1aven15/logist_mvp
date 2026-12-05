@@ -6847,7 +6847,7 @@ function renderAccounting() {
   const box = $('#accountingSheet');
   if (!box) return;
   const input = $('#accountingWeek');
-  const fallback = startOfWeekISO(todayISO());
+  const fallback = defaultSalaryWeekDate();
   if (input && !input.value) input.value = fallback;
   const start = startOfWeekISO(input?.value || fallback);
   const end = endOfWeekISO(start);
@@ -6869,7 +6869,7 @@ function shiftAccountingWeek(days) {
 
 function exportAccountingCSV() {
   const input = $('#accountingWeek');
-  const start = startOfWeekISO(input?.value || todayISO());
+  const start = startOfWeekISO(input?.value || defaultSalaryWeekDate());
   const end = endOfWeekISO(start);
   const data = accountingWeekData(start, end);
   if (!data.rows.length) {
