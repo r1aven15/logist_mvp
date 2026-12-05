@@ -1713,7 +1713,7 @@ body.auth-locked{overflow:hidden}
           <span class="badge accent">Демо-прототип</span>
         </div>
         <div id="accountingSummary"></div>
-        <div class="accounting-note"><svg class="icon"><use href="#i-info"/></svg><span><b>Формула бухгалтера:</b> (выручка − топливо, включая ППР и карты) × ставка водителя − штрафы − удержания + за свои + доплаты. Неделя — с субботы по пятницу, блоки водителей как в Excel. Нажмите на день, чтобы открыть рейс; на пустой — чтобы добавить.</span></div>
+        <div class="accounting-note"><svg class="icon"><use href="#i-info"/></svg><span><b>Формула бухгалтера:</b> (выручка − топливо, включая ППР и карты) × ставка водителя − штрафы − удержания + за свои + доплаты. Неделя — с субботы по пятницу, блоки водителей как в Excel. Отрицательная З/П — долг водителя за топливо. Нажмите на день, чтобы открыть рейс; на пустой — чтобы добавить.</span></div>
         <section class="card">
           <div class="card-head">
             <div><h2>Ведомость за неделю</h2><p>Данные из рейсов; формат — как у бухгалтера</p></div>
@@ -2430,8 +2430,9 @@ body.auth-locked{overflow:hidden}
       <div><span>Маржа</span><b id="tripMargin">0 ₽</b></div>
     </div>
     <p class="hint-text" style="margin-top:8px">Формула: (ставка без НДС − бензин) × 45/55. Водителю: 45% − штрафы + суточные + расходы за свои. Конторе — остаток.</p>
-    <div class="grid-2" style="margin-top:12px">
+    <div class="grid-3" style="margin-top:12px">
       <div class="field"><label for="tripLiters">Израсходовано топлива, л</label><input class="input" type="number" id="tripLiters" min="0" step="0.1" placeholder="Необязательно" inputmode="decimal"></div>
+      <div class="field"><label for="tripOdometer">Пробег, км</label><input class="input" type="number" id="tripOdometer" min="0" step="1" placeholder="Необязательно" inputmode="numeric"><span class="hint-text">Попадёт в строку «Пробег» ведомости.</span></div>
       <div class="field"><label for="tripNote">Комментарий</label><input class="input" id="tripNote" placeholder="Необязательно" autocomplete="off"></div>
     </div>
     <div class="modal-foot">
@@ -6819,7 +6820,8 @@ function accountingWeekData(start, end) {
         ownExpenses, claims, otherDeductions, salaryBase, salary, note,
         company: total - fuel - cardFuel - salary
       };
-    });
+    })
+    .filter(row => row.trips.length || row.cards.length);
   const assignedCardIds = new Set(rows.flatMap(row => row.cards.map(fill => fill.id)));
   const unassignedCards = (state.fuelLog || []).filter(fill => {
     if (!fill || fill.status === 'rejected') return false;
@@ -6942,7 +6944,9 @@ function accountingLineCell(row, date, kind) {
     return `<td class="acc-day acc-line-cell" ${attrs} title="${esc(title)}"><b>${values.length ? `${fmtNum(values[values.length - 1])} км` : '—'}</b></td>`;
   }
   const key = kind === 'firm' ? 'contractorName' : kind === 'route' ? 'route' : 'carName';
-  const values = [...new Set(trips.map(trip => String(trip[key] || (kind === 'car' ? row.car : '')).trim()).filter(Boolean))];
+  const values = [...new Set(trips.map(trip => String(
+    trip[key] || (kind === 'firm' ? trip.org : '') || (kind === 'car' ? row.car : '')
+  ).trim()).filter(Boolean))];
   const first = values[0] || (kind === 'car' ? row.car : '—');
   return `<td class="acc-day acc-line-cell" ${attrs} title="${esc(title)}"><b>${esc(accountingShort(first, 24))}</b>${values.length > 1 ? `<span>+${values.length - 1}</span>` : ''}</td>`;
 }
@@ -9760,6 +9764,7 @@ function openTripModal(id = null, options = {}) {
   $('#tripPerDiem').value = trip && num(trip.perDiem) > 0 ? num(trip.perDiem) : '';
   $('#tripOwnExpenses').value = trip && num(trip.ownExpenses) > 0 ? num(trip.ownExpenses) : '';
   $('#tripLiters').value = trip && num(trip.liters) > 0 ? num(trip.liters) : '';
+  $('#tripOdometer').value = trip && num(trip.odometer) > 0 ? num(trip.odometer) : '';
   $('#tripNote').value = trip?.note || '';
   updateTripFuelInfo();
   if (trip?.pprCard) $('#tripPprCard').value = trip.pprCard;
@@ -9868,6 +9873,7 @@ function saveTrip() {
     pprCard: $('#tripPprCard')?.value || '',
     expense: calc.fuel,
     liters: Math.max(0, num($('#tripLiters').value)),
+    odometer: Math.max(0, num($('#tripOdometer').value)),
     note: $('#tripNote').value.trim()
   };
   if (id) {

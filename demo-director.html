@@ -156,7 +156,7 @@
   .spot-list li{display:flex;gap:9px;align-items:flex-start;color:rgba(255,255,255,.86);font-size:12px;line-height:1.45;font-weight:650}
   .spot-list li::before{content:"";width:6px;height:6px;margin-top:5px;border-radius:50%;background:#69e3c1;flex:0 0 auto;box-shadow:0 0 0 4px rgba(105,227,193,.12)}
   .spot-shot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.30);transform:rotate(1.2deg)}
-  .spot-shot img{width:100%;height:auto;aspect-ratio:2200/1250;object-fit:contain;object-position:top left;background:#0e1630}
+  .spot-shot img{width:100%;height:auto;aspect-ratio:2200/1400;object-fit:contain;object-position:top left;background:#0e1630}
   .note{margin-top:18px;color:rgba(255,255,255,.45);font-size:10.5px;font-weight:650}
   .features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .feature{
@@ -344,12 +344,12 @@
           </div>
         </div>
         <div class="screen-panel" id="panel-accounting" role="tabpanel" aria-labelledby="tab-accounting">
-          <div class="screen-frame"><img loading="eager" src="demo-assets/accounting-wide.png" alt="Экран недельной ведомости" width="2200" height="1250"></div>
+          <div class="screen-frame"><img loading="eager" src="demo-assets/accounting-wide.png" alt="Экран недельной ведомости" width="2200" height="1400"></div>
           <div class="screen-copy">
             <span class="tag">ведомость</span>
             <h3>Неделя как у бухгалтера</h3>
             <p>Водители, дни, топливо, карты, удержания, доплаты и зарплата — в одном листе.</p>
-            <ul class="checks"><li>Карты входят в топливо</li><li>Зарплата считается автоматически</li><li>Печать и CSV для Excel</li></ul>
+            <ul class="checks"><li>Карты входят в топливо и в зарплату</li><li>Зарплата = (доход − топливо) × ставка</li><li>Печать и CSV для Excel</li></ul>
           </div>
         </div>
       </div>
@@ -370,7 +370,7 @@
           </ul>
           <div class="note">На скриншоте — тестовые данные демо-парка. Реальные суммы и контрагенты не раскрываются.</div>
         </div>
-        <div class="spot-shot"><img src="demo-assets/accounting-wide.png" alt="Ведомость с топливными картами" width="2200" height="1250" loading="lazy"></div>
+        <div class="spot-shot"><img src="demo-assets/accounting-wide.png" alt="Ведомость с топливными картами" width="2200" height="1400" loading="lazy"></div>
       </div>
     </div>
   </section>
