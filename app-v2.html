@@ -6862,8 +6862,7 @@ function accountingSummaryHtml(data) {
   return `<div class="stat-grid" style="margin-bottom:12px">
     <div class="stat"><span>Рейсов</span><b>${fmtNum(totals.trips)}</b></div>
     <div class="stat"><span>Сумма рейсов</span><b>${fmtMoney(totals.total)}</b></div>
-    <div class="stat"><span>Топливо всего</span><b>${fmtMoney(fuelTotal)}</b><span class="part-sub">в т.ч. карты ${fmtMoney(totals.cardFuel + data.unassignedTotal)}</span></div>
-    <div class="stat"><span>В т.ч. карты</span><b>${fmtMoney(totals.cardFuel + data.unassignedTotal)}</b><span class="part-sub">${totals.cardCount + data.unassignedCards.length} операций${totals.cardPending ? ` · проверить ${fmtMoney(totals.cardPending)}` : ''}</span></div>
+    <div class="stat"><span>Топливо всего</span><b>${fmtMoney(fuelTotal)}</b><span class="part-sub">в т.ч. карты ${fmtMoney(totals.cardFuel + data.unassignedTotal)} · ${totals.cardCount + data.unassignedCards.length} операций${totals.cardPending ? ` · проверить ${fmtMoney(totals.cardPending)}` : ''}</span></div>
     <div class="stat"><span>К выплате водителям</span><b>${fmtMoney(totals.salary)}</b></div>
     <div class="stat"><span>Остаётся компании</span><b>${fmtMoney(totals.company)}</b></div>
   </div>${unassigned}`;
