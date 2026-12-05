@@ -4111,7 +4111,10 @@ function buildDemoState() {
       assignments: [{ id: 'demo-assign-5', carId: 'demo-car-4', carName: 'Hyundai Solaris', from: dateIn(-2, 1), to: '' }]
     }
   ];
-  driverProfiles.forEach(driver => { driver.weeklyRate = 50; });
+  driverProfiles.forEach((driver, index) => {
+    driver.weeklyRate = 50;
+    driver.pprCards = [`30010${String(index + 1).padStart(7, '0')}`];
+  });
   const routes = ['Казань → Камск', 'Казань → Набережные Челны', 'Камск → Казань', 'Казань → Альметьевск', 'Казань → Чистополь', 'Казань → Елабуга'];
   const trips = [];
   let seq = 0;
@@ -4199,6 +4202,33 @@ function buildDemoState() {
         odometer: Math.max(0, car.odometer - (2 - k) * 650)
       });
     }
+  });
+  const demoCardWeekStart = startOfWeekISO(defaultSalaryWeekDate());
+  driverProfiles.forEach((driver, index) => {
+    const car = cars.find(item => item.id === driver.carId) || cars[index % cars.length];
+    [0, 2, 4].forEach((offset, cardIndex) => {
+      const date = accountingAddDays(demoCardWeekStart, offset);
+      const liters = 42 + index * 5 + cardIndex * 7;
+      fuelLog.push({
+        id: `demo-card-${index}-${cardIndex}`,
+        date,
+        datetime: `${date}T${String(8 + cardIndex).padStart(2, '0')}:20:00`,
+        carId: car.id,
+        carName: car.name,
+        driverId: driver.id,
+        driverName: driver.name,
+        card: driver.pprCards[0],
+        provider: 'ppr',
+        source: 'card',
+        status: cardIndex === 2 ? 'pending' : 'confirmed',
+        liters,
+        cost: Math.round(liters * 68),
+        station: 'ППР · АЗС',
+        fuelKind: 'ДТ',
+        affectsFuel: false,
+        note: ''
+      });
+    });
   });
   const parts = [
     { id: 'demo-part-1', date: dateIn(-3, 10), carId: 'demo-car-1', carName: 'Volvo FH 460', category: 'oil', name: 'Масло 5W-40', cost: 6500, odometer: 120000, qty: 1, vendor: 'АвтоМаг', note: '', intervalKm: 10000, intervalMonths: 12 },
@@ -6812,7 +6842,7 @@ function accountingSheetHtml(data) {
     <th class="acc-driver"><b>${esc(row.driver.name)}</b><span>${esc(row.car)} · ${row.rate}%</span></th>
     ${data.dates.map(date => accountingDayCell(row.driver, date, row.byDate.get(date) || [])).join('')}
     <td class="acc-num acc-total">${fmtMoney(row.total)}</td>
-    <td class="acc-num">${fmtMoney(row.fuel)}</td>
+    <td class="acc-num">${fmtMoney(row.fuel + row.cardFuel)}</td>
     <td class="acc-num" title="${esc(`${row.cardCount} операций по картам${row.cardPending ? ` · проверить ${fmtMoney(row.cardPending)}` : ''}`)}">${fmtMoney(row.cardFuel)}${row.cardPending ? `<span class="part-sub">проверить ${fmtMoney(row.cardPending)}</span>` : ''}${row.cardUnassigned ? `<span class="part-sub">без рейса ${fmtMoney(row.cardUnassigned)}</span>` : ''}</td>
     <td class="acc-num">${fmtMoney(row.fines)}</td>
     <td class="acc-num">${fmtMoney(row.claims)}</td>
@@ -6831,7 +6861,7 @@ function accountingSheetHtml(data) {
     <tfoot><tr>
       <td colspan="8">Итого за ${esc(weekRangeLabel(data.start, data.end))}</td>
       <td class="acc-num">${fmtMoney(totals.total)}</td>
-      <td class="acc-num">${fmtMoney(totals.fuel)}</td>
+      <td class="acc-num">${fmtMoney(totals.fuel + totals.cardFuel)}</td>
       <td class="acc-num">${fmtMoney(totals.cardFuel)}</td>
       <td class="acc-num">${fmtMoney(totals.fines)}</td>
       <td class="acc-num">${fmtMoney(totals.claims)}</td>
@@ -6888,7 +6918,7 @@ function exportAccountingCSV() {
     });
     rows.push([
       row.driver.name, row.car, ...dayCells,
-      csvNum(row.total), csvNum(row.fuel), csvNum(row.cardFuel), csvNum(row.fines), csvNum(row.claims),
+      csvNum(row.total), csvNum(row.fuel + row.cardFuel), csvNum(row.cardFuel), csvNum(row.fines), csvNum(row.claims),
       csvNum(row.otherDeductions), csvNum(row.fuelOwn), csvNum(row.perDiem), csvNum(row.salary)
     ]);
   });
