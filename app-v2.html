@@ -974,6 +974,8 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .driver-meta span{display:block;font-size:9.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .driver-meta b{display:block;font-size:12px;font-weight:750;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .driver-meta b.money{color:var(--accent);font-variant-numeric:tabular-nums}
+.driver-card-numbers{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.driver-card-numbers span{padding:3px 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
 .driver-actions{display:flex;align-items:center;gap:7px;margin-top:10px}
 .driver-actions .input{flex:1;min-width:0;padding:7px 9px;font-size:11.5px}
 .driver-license-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px dashed var(--border)}
@@ -5078,12 +5080,13 @@ function tripCalc(trip = {}) {
   else if (mode === 'none') { gross = net; }
   const vatAmount = Math.max(0, gross - net);
   const calcAmount = Math.max(0, num(trip.calcAmount ?? net));
-  const hasFuelSplit = num(trip.fuelRosneft) > 0 || num(trip.fuelPpr) > 0 || num(trip.fuelOwn) > 0;
+  const fuelCard = num(trip.fuelCard);
+  const hasFuelSplit = num(trip.fuelRosneft) > 0 || num(trip.fuelPpr) > 0 || fuelCard !== 0 || num(trip.fuelOwn) > 0;
   const fuelRosneft = hasFuelSplit ? Math.max(0, num(trip.fuelRosneft)) : Math.max(0, num(trip.expense));
   const fuelPpr = Math.max(0, num(trip.fuelPpr));
   const fuelOwn = Math.max(0, num(trip.fuelOwn));
-  const fuel = hasFuelSplit ? fuelRosneft + fuelPpr : Math.max(0, num(trip.expense));
-  const base = Math.max(0, calcAmount - fuel);
+  const fuel = hasFuelSplit ? fuelRosneft + fuelPpr + fuelCard : Math.max(0, num(trip.expense)) + fuelCard;
+  const base = Math.max(0, Math.min(calcAmount, calcAmount - fuel));
   const driverPct = hasNumber(trip.driverShare) ? clamp(num(trip.driverShare), 0, 100) : 45;
   const fines = Math.max(0, num(trip.fines));
   const perDiem = Math.max(0, num(trip.perDiem));
@@ -5093,7 +5096,7 @@ function tripCalc(trip = {}) {
   const kickback = hasNumber(trip.kickback) ? Math.max(0, num(trip.kickback)) : Math.max(0, net - calcAmount);
   const companyProfit = net - fuel - driverAmount - kickback;
   return {
-    mode, rate, net, gross, vatAmount, calcAmount, fuel, fuelRosneft, fuelPpr, fuelOwn, base, driverPct,
+    mode, rate, net, gross, vatAmount, calcAmount, fuel, fuelRosneft, fuelPpr, fuelCard, fuelOwn, base, driverPct,
     fines, perDiem, ownExpenses, driverAmount, companyAmount, kickback, companyProfit
   };
 }
@@ -6655,6 +6658,50 @@ function accountingShort(value, max = 22) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+function accountingCardTransactions(driver, start, end) {
+  const driverKey = normKey(driver?.name);
+  const cardKeys = new Set(driverCards(driver).map(card => String(card || '').replace(/\D/g, '')).filter(Boolean));
+  return (state.fuelLog || []).filter(fill => {
+    if (!fill || fill.status === 'rejected') return false;
+    if (!(fill.source === 'card' || fill.card)) return false;
+    const date = normalizeDate(fill.date || fill.datetime);
+    if (!date || date < start || date > end) return false;
+    if (fill.driverId) return fill.driverId === driver.id;
+    if (fill.driverName && normKey(fill.driverName) === driverKey) return true;
+    const cardKey = String(fill.card || '').replace(/\D/g, '');
+    return Boolean(cardKey && cardKeys.has(cardKey));
+  });
+}
+
+function accountingAllocateCardFuel(trips, cards) {
+  const byTrip = new Map(trips.map(trip => [trip.id, 0]));
+  const unallocated = [];
+  (cards || []).forEach(fill => {
+    const amount = num(fill.cost);
+    if (!amount) return;
+    const linked = fill.tripId ? trips.find(trip => trip.id === fill.tripId) : null;
+    if (linked) {
+      const explicit = fill.provider === 'ppr' ? num(linked.fuelPpr) > 0
+        : fill.provider === 'rosneft' ? num(linked.fuelRosneft) > 0 : false;
+      if (!explicit) byTrip.set(linked.id, (byTrip.get(linked.id) || 0) + amount);
+      return;
+    }
+    const date = normalizeDate(fill.date || fill.datetime);
+    const sameDate = trips.filter(trip => normalizeDate(trip.date) === date);
+    const target = sameDate.length ? sameDate : trips;
+    if (!target.length) {
+      unallocated.push(fill);
+      return;
+    }
+    const weights = target.map(trip => Math.max(0, num(trip.calcAmount ?? trip.income)) || 1);
+    const totalWeight = weights.reduce((sum, value) => sum + value, 0) || 1;
+    target.forEach((trip, index) => {
+      byTrip.set(trip.id, (byTrip.get(trip.id) || 0) + amount * weights[index] / totalWeight);
+    });
+  });
+  return { byTrip, unallocated };
+}
+
 function accountingWeekData(start, end) {
   const dates = Array.from({ length: 7 }, (_, index) => accountingAddDays(start, index));
   const rows = (state.drivers || [])
@@ -6671,9 +6718,17 @@ function accountingWeekData(start, end) {
         const date = normalizeDate(trip.date);
         if (byDate.has(date)) byDate.get(date).push(trip);
       });
-      const calcs = trips.map(trip => tripCalc(trip));
+      const cards = accountingCardTransactions(driver, start, end);
+      const allocation = accountingAllocateCardFuel(trips, cards);
+      const calcs = trips.map(trip => tripCalc({ ...trip, fuelCard: allocation.byTrip.get(trip.id) || 0 }));
+      const tripCalcs = trips.map(trip => tripCalc(trip));
       const total = calcs.reduce((sum, calc) => sum + calc.calcAmount, 0);
-      const fuel = calcs.reduce((sum, calc) => sum + calc.fuel, 0);
+      const fuel = tripCalcs.reduce((sum, calc) => sum + calc.fuel, 0);
+      const cardFuel = cards.reduce((sum, fill) => sum + num(fill.cost), 0);
+      const cardPending = cards
+        .filter(fill => fill.status === 'pending' || fill.status === 'matched')
+        .reduce((sum, fill) => sum + num(fill.cost), 0);
+      const cardUnassigned = allocation.unallocated.reduce((sum, fill) => sum + num(fill.cost), 0);
       const fuelOwn = calcs.reduce((sum, calc) => sum + calc.fuelOwn, 0);
       const fines = calcs.reduce((sum, calc) => sum + calc.fines, 0);
       const perDiem = calcs.reduce((sum, calc) => sum + calc.perDiem, 0);
@@ -6684,15 +6739,27 @@ function accountingWeekData(start, end) {
       const salary = driverAmount - claims - otherDeductions;
       const rate = num(driver.weeklyRate) || WEEKLY_DRIVER_SHARE;
       return {
-        driver, car: driverCarName(driver), rate, trips, byDate,
-        total, fuel, fuelOwn, fines, perDiem, ownExpenses, claims, otherDeductions, salary,
-        company: total - fuel - salary
+        driver, car: driverCarName(driver), rate, trips, cards, byDate,
+        total, fuel, cardFuel, cardPending, cardUnassigned, cardCount: cards.length,
+        fuelOwn, fines, perDiem, ownExpenses, claims, otherDeductions, salary,
+        company: total - fuel - cardFuel - salary
       };
     });
+  const assignedCardIds = new Set(rows.flatMap(row => row.cards.map(fill => fill.id)));
+  const unassignedCards = (state.fuelLog || []).filter(fill => {
+    if (!fill || fill.status === 'rejected') return false;
+    if (!(fill.source === 'card' || fill.card)) return false;
+    const date = normalizeDate(fill.date || fill.datetime);
+    return date >= start && date <= end && !assignedCardIds.has(fill.id);
+  });
+  const unassignedTotal = unassignedCards.reduce((sum, fill) => sum + num(fill.cost), 0);
   const totals = rows.reduce((acc, row) => {
     acc.trips += row.trips.length;
     acc.total += row.total;
     acc.fuel += row.fuel;
+    acc.cardFuel += row.cardFuel;
+    acc.cardPending += row.cardPending;
+    acc.cardCount += row.cardCount;
     acc.fuelOwn += row.fuelOwn;
     acc.fines += row.fines;
     acc.perDiem += row.perDiem;
@@ -6701,19 +6768,25 @@ function accountingWeekData(start, end) {
     acc.salary += row.salary;
     acc.company += row.company;
     return acc;
-  }, { trips: 0, total: 0, fuel: 0, fuelOwn: 0, fines: 0, perDiem: 0, claims: 0, otherDeductions: 0, salary: 0, company: 0 });
-  return { start, end, dates, rows, totals };
+  }, { trips: 0, total: 0, fuel: 0, cardFuel: 0, cardPending: 0, cardCount: 0, fuelOwn: 0, fines: 0, perDiem: 0, claims: 0, otherDeductions: 0, salary: 0, company: 0 });
+  totals.company -= unassignedTotal;
+  return { start, end, dates, rows, totals, unassignedCards, unassignedTotal };
 }
 
 function accountingSummaryHtml(data) {
   const totals = data.totals;
+  const fuelTotal = totals.fuel + totals.cardFuel + data.unassignedTotal;
+  const unassigned = data.unassignedCards.length
+    ? `<div class="info-item" style="margin-bottom:10px">${icon('info')}<span><b>Карты без водителя:</b> ${data.unassignedCards.length} операций на ${fmtMoney(data.unassignedTotal)}. Они не попали в строки ведомости — привяжите карту к водителю в настройках.</span></div>`
+    : '';
   return `<div class="stat-grid" style="margin-bottom:12px">
     <div class="stat"><span>Рейсов</span><b>${fmtNum(totals.trips)}</b></div>
     <div class="stat"><span>Сумма рейсов</span><b>${fmtMoney(totals.total)}</b></div>
-    <div class="stat"><span>Топливо</span><b>${fmtMoney(totals.fuel)}</b></div>
+    <div class="stat"><span>Топливо</span><b>${fmtMoney(fuelTotal)}</b><span class="part-sub">карты ${fmtMoney(totals.cardFuel + data.unassignedTotal)}</span></div>
+    <div class="stat"><span>Карты</span><b>${fmtMoney(totals.cardFuel + data.unassignedTotal)}</b><span class="part-sub">${totals.cardCount + data.unassignedCards.length} операций${totals.cardPending ? ` · проверить ${fmtMoney(totals.cardPending)}` : ''}</span></div>
     <div class="stat"><span>К выплате водителям</span><b>${fmtMoney(totals.salary)}</b></div>
     <div class="stat"><span>Остаётся компании</span><b>${fmtMoney(totals.company)}</b></div>
-  </div>`;
+  </div>${unassigned}`;
 }
 
 function accountingDayCell(driver, date, trips) {
@@ -6740,6 +6813,7 @@ function accountingSheetHtml(data) {
     ${data.dates.map(date => accountingDayCell(row.driver, date, row.byDate.get(date) || [])).join('')}
     <td class="acc-num acc-total">${fmtMoney(row.total)}</td>
     <td class="acc-num">${fmtMoney(row.fuel)}</td>
+    <td class="acc-num" title="${esc(`${row.cardCount} операций по картам${row.cardPending ? ` · проверить ${fmtMoney(row.cardPending)}` : ''}`)}">${fmtMoney(row.cardFuel)}${row.cardPending ? `<span class="part-sub">проверить ${fmtMoney(row.cardPending)}</span>` : ''}${row.cardUnassigned ? `<span class="part-sub">без рейса ${fmtMoney(row.cardUnassigned)}</span>` : ''}</td>
     <td class="acc-num">${fmtMoney(row.fines)}</td>
     <td class="acc-num">${fmtMoney(row.claims)}</td>
     <td class="acc-num">${fmtMoney(row.otherDeductions)}</td>
@@ -6751,13 +6825,14 @@ function accountingSheetHtml(data) {
   return `<table class="accounting-table">
     <thead><tr>
       <th class="acc-driver">Водитель / машина</th>${head}
-      <th class="acc-num">Итого</th><th class="acc-num">Топливо</th><th class="acc-num">Штрафы</th><th class="acc-num">Удержания</th><th class="acc-num">Прочие вычеты</th><th class="acc-num">За свои</th><th class="acc-num">Доплаты</th><th class="acc-num">З/П</th>
+      <th class="acc-num">Итого</th><th class="acc-num">Топливо</th><th class="acc-num">Карты</th><th class="acc-num">Штрафы</th><th class="acc-num">Удержания</th><th class="acc-num">Прочие вычеты</th><th class="acc-num">За свои</th><th class="acc-num">Доплаты</th><th class="acc-num">З/П</th>
     </tr></thead>
     <tbody>${body}</tbody>
     <tfoot><tr>
       <td colspan="8">Итого за ${esc(weekRangeLabel(data.start, data.end))}</td>
       <td class="acc-num">${fmtMoney(totals.total)}</td>
       <td class="acc-num">${fmtMoney(totals.fuel)}</td>
+      <td class="acc-num">${fmtMoney(totals.cardFuel)}</td>
       <td class="acc-num">${fmtMoney(totals.fines)}</td>
       <td class="acc-num">${fmtMoney(totals.claims)}</td>
       <td class="acc-num">${fmtMoney(totals.otherDeductions)}</td>
@@ -6801,7 +6876,7 @@ function exportAccountingCSV() {
     showToast('Нет данных для выгрузки', 'error');
     return;
   }
-  const header = ['Водитель', 'Машина', ...data.dates.map(date => `${weekday(date)} ${fmtDate(date)}`), 'Итого', 'Топливо', 'Штрафы', 'Удержания', 'Прочие вычеты', 'За свои', 'Доплаты', 'З/П'];
+  const header = ['Водитель', 'Машина', ...data.dates.map(date => `${weekday(date)} ${fmtDate(date)}`), 'Итого', 'Топливо', 'Карты', 'Штрафы', 'Удержания', 'Прочие вычеты', 'За свои', 'Доплаты', 'З/П'];
   const rows = [header];
   data.rows.forEach(row => {
     const dayCells = data.dates.map(date => {
@@ -6813,7 +6888,7 @@ function exportAccountingCSV() {
     });
     rows.push([
       row.driver.name, row.car, ...dayCells,
-      csvNum(row.total), csvNum(row.fuel), csvNum(row.fines), csvNum(row.claims),
+      csvNum(row.total), csvNum(row.fuel), csvNum(row.cardFuel), csvNum(row.fines), csvNum(row.claims),
       csvNum(row.otherDeductions), csvNum(row.fuelOwn), csvNum(row.perDiem), csvNum(row.salary)
     ]);
   });
@@ -8990,6 +9065,7 @@ function renderDriversList() {
         <div><span>Рейсов за месяц</span><b>${pay.count}</b></div>
         <div><span>Начислено</span><b class="money">${fmtMoney(pay.gross)}</b></div>
       </div>
+      ${driverCards(driver).length ? `<div class="driver-card-numbers" title="${esc(driverCards(driver).join(', '))}">${driverCards(driver).map(card => `<span>${esc(card)}</span>`).join('')}</div>` : ''}
       <div class="driver-license-row">
         <span class="badge ${licenseStatus.tone}" title="${esc(licenseStatus.detail || licenseStatus.label)}">${icon('file', 'icon-sm')}${esc(licenseStatus.label)}</span>
         <button class="btn btn-sm btn-ghost" data-license-driver="${esc(driver.id)}">Права</button>
@@ -12297,7 +12373,7 @@ function initAuth() {
       gate.classList.remove('auth-booting');
       document.body.classList.remove('auth-locked');
       if (errorBox) errorBox.classList.remove('show');
-      startCloud(user);
+      startCloudV2(user);
     } else {
       showLogin();
       document.body.classList.add('auth-locked');
@@ -12366,7 +12442,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v55';
+const APP_VERSION = 'v56';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {

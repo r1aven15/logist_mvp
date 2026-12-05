@@ -1,4 +1,4 @@
-const CACHE = 'autopark-shell-v55';
+const CACHE = 'autopark-shell-v56';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
