@@ -734,6 +734,9 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .accounting-week-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .accounting-week-bar .week-label{font-weight:800;font-size:12px}
 .accounting-week-bar .input{width:150px;flex:0 0 auto}
+.accounting-view-switch{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);margin-left:auto}
+.accounting-view-switch .btn{min-height:28px;padding:5px 10px;border-radius:7px;box-shadow:none;font-size:11px}
+.accounting-view-switch .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .accounting-note{display:flex;gap:8px;align-items:flex-start;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.45}
 .accounting-note .icon{flex:0 0 auto;color:var(--accent);margin-top:2px}
 .accounting-scroll{overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface);max-height:72vh}
@@ -759,6 +762,26 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
 .accounting-table tbody tr:hover td{background:var(--surface-2)}
 .accounting-table tbody tr:hover .acc-driver{background:var(--surface-2)}
 .accounting-table tfoot td{background:var(--surface-3);font-weight:800;border-top:1px solid var(--border-strong);border-bottom:0}
+.accounting-table.acc-excel{min-width:1440px;table-layout:fixed}
+.accounting-table.acc-excel .acc-driver{min-width:165px;max-width:175px;width:170px;vertical-align:top}
+.accounting-table.acc-excel .acc-line{width:74px;min-width:74px;max-width:74px;color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;background:var(--surface-2)}
+.accounting-table.acc-excel .acc-day{width:82px;min-width:82px;max-width:82px;vertical-align:middle}
+.accounting-table.acc-excel .acc-block-start > *{border-top:3px solid var(--border-strong)}
+.accounting-table.acc-excel .acc-block-start:first-child > *{border-top:0}
+.accounting-table.acc-excel .acc-line-cell{font-size:10.5px;line-height:1.25;overflow:hidden}
+.accounting-table.acc-excel .acc-line-cell b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px;font-weight:750;color:var(--text)}
+.accounting-table.acc-excel .acc-line-cell span{display:block;margin-top:2px;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
+.accounting-table.acc-excel .acc-line-cell.acc-revenue strong{display:block;color:var(--accent);font-size:11.5px;font-weight:850;font-variant-numeric:tabular-nums}
+.accounting-table.acc-excel .acc-empty-line{color:var(--muted);text-align:center;font-size:13px;cursor:pointer;background:var(--surface-2)}
+.accounting-table.acc-excel .acc-empty-line:hover{color:var(--accent);background:var(--accent-soft)}
+.accounting-table.acc-excel .acc-formula{display:block;margin-top:5px;color:var(--muted);font-size:9.5px;font-weight:600;line-height:1.35;max-width:150px}
+.accounting-table.acc-excel .acc-note{max-width:150px;white-space:normal;font-size:9.5px;line-height:1.3;color:var(--muted)}
+.accounting-table.acc-excel .acc-summary{vertical-align:middle}
+.accounting-table.acc-excel .acc-summary b{display:block;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.accounting-table.acc-excel .acc-summary span{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:600;white-space:nowrap}
+.accounting-table.acc-excel .acc-salary b{color:var(--accent);font-size:12.5px}
+.accounting-table.acc-excel tbody tr:hover td{background:var(--surface-2)}
+.accounting-table.acc-excel tbody tr:hover .acc-line{background:var(--surface-3)}
 @media(max-width:640px){
   .accounting-table{min-width:980px}
   .accounting-table .acc-driver{min-width:145px;max-width:155px}
@@ -887,13 +910,19 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:34px;backgrou
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 @media print{
+  @page{size:A4 landscape;margin:8mm}
   body{background:#fff;color:#000}
   body::before{display:none}
-  .sidebar,.bottom-nav,.mobile-topbar,.page-actions,.trip-toolbar,.demo-bar,.no-print,.toast-stack,.modal-backdrop{display:none!important}
+  .sidebar,.bottom-nav,.mobile-topbar,.page-actions,.trip-toolbar,.demo-bar,.no-print,.toast-stack,.modal-backdrop,.accounting-view-switch{display:none!important}
   .main{margin:0;padding:0;max-width:none}
   .card,.kpi,.profit-banner{box-shadow:none;border:1px solid #ddd;background:#fff;color:#000;break-inside:avoid}
   .kpi.hero,.profit-banner,.tax-hero{background:#f3f4f6!important;color:#000!important}
   .chart,.bar,.progress>i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .accounting-scroll{max-height:none;overflow:visible;border:0}
+  .accounting-table{min-width:0!important;font-size:8px}
+  .accounting-table.acc-excel{min-width:0!important;table-layout:auto}
+  .accounting-table.acc-excel .acc-driver,.accounting-table.acc-excel .acc-day,.accounting-table.acc-excel .acc-line{min-width:0!important;max-width:none!important;width:auto!important}
+  .accounting-table.acc-excel .acc-formula{display:none}
 }
 
 /* ===== Страховка, сервис и запчасти ===== */
@@ -1613,7 +1642,7 @@ body.auth-locked{overflow:hidden}
         </section>
         <section class="card" style="margin-bottom:16px" id="weeklySalaryCard">
           <div class="card-head">
-            <div><h2>Зарплата водителей по неделям</h2><p>Суббота — пятница · 45% от дохода минус бензин</p></div>
+            <div><h2>Зарплата водителей по неделям</h2><p>Суббота — пятница · ставка водителя от дохода минус бензин</p></div>
             <svg class="icon"><use href="#i-wallet"/></svg>
           </div>
           <div class="week-bar">
@@ -1677,10 +1706,14 @@ body.auth-locked{overflow:hidden}
           <button class="btn btn-sm btn-ghost" id="accountingNext" type="button" aria-label="Следующая неделя">→</button>
           <span class="week-label" id="accountingWeekLabel">—</span>
           <button class="btn btn-sm" id="accountingToday" type="button">Текущая неделя</button>
+          <div class="accounting-view-switch" role="group" aria-label="Вид ведомости">
+            <button class="btn btn-sm active" type="button" data-accounting-view="excel">Excel</button>
+            <button class="btn btn-sm btn-ghost" type="button" data-accounting-view="compact">Сводка</button>
+          </div>
           <span class="badge accent">Демо-прототип</span>
         </div>
         <div id="accountingSummary"></div>
-        <div class="accounting-note"><svg class="icon"><use href="#i-info"/></svg><span><b>Как в Excel бухгалтера:</b> неделя с субботы по пятницу, блоки водителей, дни, топливо, штрафы, удержания, за свои, доплаты и З/П. Суммы и зарплата считаются автоматически. Нажмите на день, чтобы открыть рейс; на пустой день — чтобы добавить.</span></div>
+        <div class="accounting-note"><svg class="icon"><use href="#i-info"/></svg><span><b>Формула бухгалтера:</b> (выручка − топливо, включая ППР и карты) × ставка водителя − штрафы − удержания + за свои + доплаты. Неделя — с субботы по пятницу, блоки водителей как в Excel. Нажмите на день, чтобы открыть рейс; на пустой — чтобы добавить.</span></div>
         <section class="card">
           <div class="card-head">
             <div><h2>Ведомость за неделю</h2><p>Данные из рейсов; формат — как у бухгалтера</p></div>
@@ -2979,15 +3012,19 @@ function calculateWeeklyPay(driver, start, end) {
     return normKey(trip.driver) === normKey(driver.name);
   });
   const income = trips.reduce((sum, trip) => sum + tripCalc(trip).calcAmount, 0);
-  const fuel = sumField(trips, 'expense');
+  const cards = accountingCardTransactions(driver, start, end);
+  const cardFuel = cards.reduce((sum, fill) => sum + num(fill.cost), 0);
+  const fuel = sumField(trips, 'expense') + cardFuel;
   const net = income - fuel;
   const rate = num(driver.weeklyRate) || WEEKLY_DRIVER_SHARE;
   const fines = trips.reduce((sum, trip) => sum + tripCalc(trip).fines, 0);
   const perDiem = trips.reduce((sum, trip) => sum + tripCalc(trip).perDiem, 0);
   const ownExpenses = trips.reduce((sum, trip) => sum + tripCalc(trip).ownExpenses, 0);
-  const driverShare = net * rate / 100 - fines + perDiem + ownExpenses;
+  const claims = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.claims)), 0);
+  const otherDeductions = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.otherDeductions)), 0);
+  const driverShare = net * rate / 100 - fines - claims - otherDeductions + perDiem + ownExpenses;
   const managementShare = net - driverShare;
-  return { trips, count: trips.length, income, fuel, net, rate, fines, perDiem, ownExpenses, driverShare, managementShare };
+  return { trips, cards, count: trips.length, income, fuel, cardFuel, net, rate, fines, claims, otherDeductions, perDiem, ownExpenses, driverShare, managementShare };
 }
 
 function partCategoryLabel(key) {
@@ -3670,6 +3707,7 @@ function normalizeState() {
       ...trip,
       id: trip.id || uid(),
       date: normalizeDate(trip.date),
+      odometer: Math.max(0, num(trip.odometer || trip.mileage)),
       driverId: driver ? driver.id : (trip.driverId || ''),
       income,
       grossAmount,
@@ -4145,7 +4183,7 @@ function buildDemoState() {
       });
     }
   }
-  const accountingWeekStart = startOfWeekISO(isoLocal(now));
+  const accountingWeekStart = startOfWeekISO(defaultSalaryWeekDate());
   const accountingWeekDate = offset => {
     const date = parseISO(accountingWeekStart);
     date.setDate(date.getDate() + offset);
@@ -4175,6 +4213,7 @@ function buildDemoState() {
         contractorName: contractor.name,
         income: amount,
         calcAmount: amount,
+        odometer: Math.max(0, num(car.odometer) - (6 - dayIndex) * 420 - driverIndex * 10),
         expense: fuelRosneft + fuelPpr,
         fuelRosneft,
         fuelPpr,
@@ -6765,15 +6804,19 @@ function accountingWeekData(start, end) {
       const fines = calcs.reduce((sum, calc) => sum + calc.fines, 0);
       const perDiem = calcs.reduce((sum, calc) => sum + calc.perDiem, 0);
       const ownExpenses = calcs.reduce((sum, calc) => sum + calc.ownExpenses, 0);
+      const ownExtra = Math.max(0, ownExpenses - fuelOwn);
+      const extraPay = perDiem + ownExtra;
       const claims = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.claims)), 0);
       const otherDeductions = trips.reduce((sum, trip) => sum + Math.max(0, num(trip.otherDeductions)), 0);
-      const driverAmount = calcs.reduce((sum, calc) => sum + calc.driverAmount, 0);
-      const salary = driverAmount - claims - otherDeductions;
       const rate = num(driver.weeklyRate) || WEEKLY_DRIVER_SHARE;
+      const salaryBase = total - fuel - cardFuel;
+      const salary = salaryBase * rate / 100 - fines - claims - otherDeductions + fuelOwn + extraPay;
+      const note = [...new Set(trips.map(trip => String(trip.note || '').trim()).filter(Boolean))].join(' · ');
       return {
         driver, car: driverCarName(driver), rate, trips, cards, byDate,
         total, fuel, cardFuel, cardPending, cardUnassigned, cardCount: cards.length,
-        fuelOwn, fines, perDiem, ownExpenses, claims, otherDeductions, salary,
+        fuelTotal: fuel + cardFuel, fuelOwn, fines, perDiem, ownExtra, extraPay,
+        ownExpenses, claims, otherDeductions, salaryBase, salary, note,
         company: total - fuel - cardFuel - salary
       };
     });
@@ -6795,14 +6838,17 @@ function accountingWeekData(start, end) {
     acc.fuelOwn += row.fuelOwn;
     acc.fines += row.fines;
     acc.perDiem += row.perDiem;
+    acc.ownExtra += row.ownExtra;
+    acc.extraPay += row.extraPay;
     acc.claims += row.claims;
     acc.otherDeductions += row.otherDeductions;
     acc.salary += row.salary;
     acc.company += row.company;
     return acc;
-  }, { trips: 0, total: 0, fuel: 0, cardFuel: 0, cardPending: 0, cardCount: 0, fuelOwn: 0, fines: 0, perDiem: 0, claims: 0, otherDeductions: 0, salary: 0, company: 0 });
+  }, { trips: 0, total: 0, fuel: 0, cardFuel: 0, cardPending: 0, cardCount: 0, fuelOwn: 0, fines: 0, perDiem: 0, ownExtra: 0, extraPay: 0, claims: 0, otherDeductions: 0, salary: 0, company: 0 });
   totals.company -= unassignedTotal;
-  return { start, end, dates, rows, totals, unassignedCards, unassignedTotal };
+  const hasOdometer = rows.some(row => row.trips.some(trip => num(trip.odometer || trip.mileage) > 0));
+  return { start, end, dates, rows, totals, unassignedCards, unassignedTotal, hasOdometer };
 }
 
 function accountingSummaryHtml(data) {
@@ -6835,7 +6881,9 @@ function accountingDayCell(driver, date, trips) {
   </td>`;
 }
 
-function accountingSheetHtml(data) {
+let accountingView = 'excel';
+
+function accountingCompactSheetHtml(data) {
   if (!data.rows.length) {
     return emptyState('receipt', 'Нет водителей', 'Добавьте водителей — ведомость соберётся из рейсов автоматически', '<button class="btn btn-sm" data-tab="drivers">Перейти к водителям</button>');
   }
@@ -6844,13 +6892,13 @@ function accountingSheetHtml(data) {
     <th class="acc-driver"><b>${esc(row.driver.name)}</b><span>${esc(row.car)} · ${row.rate}%</span></th>
     ${data.dates.map(date => accountingDayCell(row.driver, date, row.byDate.get(date) || [])).join('')}
     <td class="acc-num acc-total">${fmtMoney(row.total)}</td>
-    <td class="acc-num">${fmtMoney(row.fuel + row.cardFuel)}</td>
+    <td class="acc-num">${fmtMoney(row.fuelTotal)}</td>
     <td class="acc-num" title="${esc(`${row.cardCount} операций по картам${row.cardPending ? ` · проверить ${fmtMoney(row.cardPending)}` : ''}`)}">${fmtMoney(row.cardFuel)}${row.cardPending ? `<span class="part-sub">проверить ${fmtMoney(row.cardPending)}</span>` : ''}${row.cardUnassigned ? `<span class="part-sub">без рейса ${fmtMoney(row.cardUnassigned)}</span>` : ''}</td>
     <td class="acc-num">${fmtMoney(row.fines)}</td>
     <td class="acc-num">${fmtMoney(row.claims)}</td>
     <td class="acc-num">${fmtMoney(row.otherDeductions)}</td>
     <td class="acc-num">${fmtMoney(row.fuelOwn)}</td>
-    <td class="acc-num">${fmtMoney(row.perDiem)}</td>
+    <td class="acc-num">${fmtMoney(row.extraPay)}</td>
     <td class="acc-num acc-salary">${fmtMoney(row.salary)}</td>
   </tr>`).join('');
   const totals = data.totals;
@@ -6869,15 +6917,99 @@ function accountingSheetHtml(data) {
       <td class="acc-num">${fmtMoney(totals.claims)}</td>
       <td class="acc-num">${fmtMoney(totals.otherDeductions)}</td>
       <td class="acc-num">${fmtMoney(totals.fuelOwn)}</td>
-      <td class="acc-num">${fmtMoney(totals.perDiem)}</td>
+      <td class="acc-num">${fmtMoney(totals.extraPay)}</td>
       <td class="acc-num">${fmtMoney(totals.salary)}</td>
     </tr></tfoot>
   </table>`;
 }
 
+function accountingLineCell(row, date, kind) {
+  const trips = row.byDate.get(date) || [];
+  const attrs = trips.length
+    ? `data-edit-trip="${esc(trips[0].id)}"`
+    : `data-accounting-add data-driver="${esc(row.driver.name)}" data-date="${esc(date)}"`;
+  const title = trips.map(trip => [trip.contractorName, trip.route, fmtMoney(tripCalc(trip).calcAmount), trip.carName]
+    .filter(Boolean).join(' · ')).join(' | ');
+  if (!trips.length) {
+    return `<td class="acc-day acc-line-cell acc-empty-line" ${attrs} title="Добавить рейс на ${esc(fmtDate(date))}">${kind === 'revenue' ? '+' : ''}</td>`;
+  }
+  if (kind === 'revenue') {
+    const amount = trips.reduce((sum, trip) => sum + tripCalc(trip).calcAmount, 0);
+    return `<td class="acc-day acc-line-cell acc-revenue" ${attrs} title="${esc(title)}"><strong>${fmtMoney(amount)}</strong>${trips.length > 1 ? `<span>+${trips.length - 1} рейс</span>` : ''}</td>`;
+  }
+  if (kind === 'odometer') {
+    const values = [...new Set(trips.map(trip => num(trip.odometer || trip.mileage)).filter(value => value > 0))];
+    return `<td class="acc-day acc-line-cell" ${attrs} title="${esc(title)}"><b>${values.length ? `${fmtNum(values[values.length - 1])} км` : '—'}</b></td>`;
+  }
+  const key = kind === 'firm' ? 'contractorName' : kind === 'route' ? 'route' : 'carName';
+  const values = [...new Set(trips.map(trip => String(trip[key] || (kind === 'car' ? row.car : '')).trim()).filter(Boolean))];
+  const first = values[0] || (kind === 'car' ? row.car : '—');
+  return `<td class="acc-day acc-line-cell" ${attrs} title="${esc(title)}"><b>${esc(accountingShort(first, 24))}</b>${values.length > 1 ? `<span>+${values.length - 1}</span>` : ''}</td>`;
+}
+
+function accountingSummaryCells(row) {
+  return `
+    <td class="acc-num acc-summary acc-total"><b>${fmtMoney(row.total)}</b><span>${row.rate}%</span></td>
+    <td class="acc-num acc-summary" title="${esc(`${row.cardCount} операций по картам${row.cardPending ? ` · проверить ${fmtMoney(row.cardPending)}` : ''}`)}"><b>${fmtMoney(row.fuelTotal)}</b><span>карты ${fmtMoney(row.cardFuel)}</span></td>
+    <td class="acc-num acc-summary"><b>${fmtMoney(row.fines)}</b></td>
+    <td class="acc-num acc-summary"><b>${fmtMoney(row.claims)}</b></td>
+    <td class="acc-num acc-summary"><b>${fmtMoney(row.otherDeductions)}</b></td>
+    <td class="acc-num acc-summary"><b>${fmtMoney(row.fuelOwn)}</b></td>
+    <td class="acc-num acc-summary"><b>${fmtMoney(row.extraPay)}</b></td>
+    <td class="acc-num acc-summary acc-salary"><b>${fmtMoney(row.salary)}</b><span>${row.rate}%</span></td>
+    <td class="acc-summary acc-note" title="${esc(row.note || '')}">${esc(row.note ? accountingShort(row.note, 80) : '—')}</td>`;
+}
+
+function accountingExcelSheetHtml(data) {
+  if (!data.rows.length) {
+    return emptyState('receipt', 'Нет водителей', 'Добавьте водителей — ведомость соберётся из рейсов автоматически', '<button class="btn btn-sm" data-tab="drivers">Перейти к водителям</button>');
+  }
+  const head = data.dates.map(date => `<th>${esc(weekday(date).toUpperCase())}<span class="acc-date">${esc(fmtDate(date))}</span></th>`).join('');
+  const span = data.hasOdometer ? 5 : 4;
+  const fill = '<td colspan="9" class="acc-block-fill"></td>';
+  const body = data.rows.map(row => {
+    const line = (label, kind) => `<td class="acc-line">${label}</td>${data.dates.map(date => accountingLineCell(row, date, kind)).join('')}`;
+    const driver = `<th class="acc-driver" rowspan="${span}"><b>${esc(row.driver.name)}</b><span>${esc(row.car)} · ${row.rate}%</span><span class="acc-formula">З/П = (итого − топливо) × ${row.rate}% − штрафы − удержания + за свои + доплаты</span></th>`;
+    return `<tr class="acc-block-start">${driver}${line('Фирма', 'firm')}${fill}</tr>
+      <tr>${line('Маршрут', 'route')}${fill}</tr>
+      <tr>${line('Выручка', 'revenue')}${fill}</tr>
+      <tr>${line('Машина', 'car')}${accountingSummaryCells(row)}</tr>
+      ${data.hasOdometer ? `<tr>${line('Пробег', 'odometer')}${fill}</tr>` : ''}`;
+  }).join('');
+  const totals = data.totals;
+  return `<table class="accounting-table acc-excel">
+    <thead><tr>
+      <th class="acc-driver">Водитель / машина</th><th class="acc-line">Строка</th>${head}
+      <th class="acc-num">Итого / ставка</th><th class="acc-num">Топливо</th><th class="acc-num">Штрафы</th><th class="acc-num">Удержания</th><th class="acc-num">Прочие вычеты</th><th class="acc-num">За свои</th><th class="acc-num">Доплаты</th><th class="acc-num">З/П</th><th class="acc-note">Примечание</th>
+    </tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr>
+      <td colspan="9">Итого за ${esc(weekRangeLabel(data.start, data.end))}</td>
+      <td class="acc-num">${fmtMoney(totals.total)}</td>
+      <td class="acc-num">${fmtMoney(totals.fuel + totals.cardFuel)}</td>
+      <td class="acc-num">${fmtMoney(totals.fines)}</td>
+      <td class="acc-num">${fmtMoney(totals.claims)}</td>
+      <td class="acc-num">${fmtMoney(totals.otherDeductions)}</td>
+      <td class="acc-num">${fmtMoney(totals.fuelOwn)}</td>
+      <td class="acc-num">${fmtMoney(totals.extraPay)}</td>
+      <td class="acc-num acc-salary">${fmtMoney(totals.salary)}</td>
+      <td class="acc-note">—</td>
+    </tr></tfoot>
+  </table>`;
+}
+
+function accountingSheetHtml(data) {
+  return accountingView === 'compact' ? accountingCompactSheetHtml(data) : accountingExcelSheetHtml(data);
+}
+
 function renderAccounting() {
   const box = $('#accountingSheet');
   if (!box) return;
+  document.querySelectorAll('[data-accounting-view]').forEach(button => {
+    const active = button.dataset.accountingView === accountingView;
+    button.classList.toggle('active', active);
+    button.classList.toggle('btn-ghost', !active);
+  });
   const input = $('#accountingWeek');
   const fallback = defaultSalaryWeekDate();
   if (input && !input.value) input.value = fallback;
@@ -6908,7 +7040,7 @@ function exportAccountingCSV() {
     showToast('Нет данных для выгрузки', 'error');
     return;
   }
-  const header = ['Водитель', 'Машина', ...data.dates.map(date => `${weekday(date)} ${fmtDate(date)}`), 'Итого', 'Топливо', 'Карты', 'Штрафы', 'Удержания', 'Прочие вычеты', 'За свои', 'Доплаты', 'З/П'];
+  const header = ['Водитель', 'Машина', ...data.dates.map(date => `${weekday(date)} ${fmtDate(date)}`), 'Итого', 'Топливо общее', 'В т.ч. карты', 'Штрафы', 'Удержания', 'Прочие вычеты', 'За свои', 'Доплаты', 'З/П', 'Примечание'];
   const rows = [header];
   data.rows.forEach(row => {
     const dayCells = data.dates.map(date => {
@@ -6920,8 +7052,8 @@ function exportAccountingCSV() {
     });
     rows.push([
       row.driver.name, row.car, ...dayCells,
-      csvNum(row.total), csvNum(row.fuel + row.cardFuel), csvNum(row.cardFuel), csvNum(row.fines), csvNum(row.claims),
-      csvNum(row.otherDeductions), csvNum(row.fuelOwn), csvNum(row.perDiem), csvNum(row.salary)
+      csvNum(row.total), csvNum(row.fuelTotal), csvNum(row.cardFuel), csvNum(row.fines), csvNum(row.claims),
+      csvNum(row.otherDeductions), csvNum(row.fuelOwn), csvNum(row.extraPay), csvNum(row.salary), row.note || ''
     ]);
   });
   downloadFile(`vedomost-${start}-${end}.csv`, toCSV(rows), 'text/csv;charset=utf-8;');
@@ -12022,6 +12154,12 @@ function bindEvents() {
   $('#salaryWeekDate')?.addEventListener('change', renderWeeklySalary);
   $('#weeklyPayrollDate')?.addEventListener('change', renderWeeklyPayroll);
   $('#accountingWeek')?.addEventListener('change', renderAccounting);
+  document.querySelectorAll('[data-accounting-view]').forEach(button => {
+    button.addEventListener('click', () => {
+      accountingView = button.dataset.accountingView === 'compact' ? 'compact' : 'excel';
+      renderAccounting();
+    });
+  });
   $('#accountingPrev')?.addEventListener('click', () => shiftAccountingWeek(-7));
   $('#accountingNext')?.addEventListener('click', () => shiftAccountingWeek(7));
   $('#accountingToday')?.addEventListener('click', () => {
@@ -12473,7 +12611,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v57';
+const APP_VERSION = 'v58';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
