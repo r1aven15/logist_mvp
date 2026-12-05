@@ -6697,9 +6697,11 @@ function accountingCardTransactions(driver, start, end) {
     const date = normalizeDate(fill.date || fill.datetime);
     if (!date || date < start || date > end) return false;
     if (fill.driverId) return fill.driverId === driver.id;
-    if (fill.driverName && normKey(fill.driverName) === driverKey) return true;
     const cardKey = String(fill.card || '').replace(/\D/g, '');
-    return Boolean(cardKey && cardKeys.has(cardKey));
+    if (cardKey && cardKeys.has(cardKey)) return true;
+    if (fill.driverName && normKey(fill.driverName) === driverKey) return true;
+    const car = carForDriverAt(driver, fill.datetime || fill.date);
+    return Boolean(car && fill.carId === car.id);
   });
 }
 
@@ -12471,7 +12473,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v56';
+const APP_VERSION = 'v57';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
