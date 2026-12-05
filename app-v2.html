@@ -11141,7 +11141,6 @@ function exportContractorsCSV() {
    ============================================================ */
 function setTab(name, { push = true, scroll = true } = {}) {
   if (!TABS.includes(name)) name = 'dashboard';
-  if (name === 'accounting' && !DEMO) name = 'dashboard';
   $$('.view').forEach(view => view.classList.toggle('active', view.dataset.view === name));
   $$('[data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
   if (push) {
