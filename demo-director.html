@@ -16,6 +16,7 @@
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
+  section[id],#top{scroll-margin-top:84px}
   body{
     margin:0;color:var(--ink);background:var(--paper);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Arial,sans-serif;
@@ -131,7 +132,7 @@
   .screen-panel.active{display:grid;animation:panelIn .34s ease both}
   @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .screen-frame{border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
-  .screen-frame img{width:100%;aspect-ratio:16/10;object-fit:contain;object-position:top left;background:#eef0f7}
+  .screen-frame img{width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;object-position:top left;background:#eef0f7}
   .screen-copy .tag{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(91,75,219,.08);color:#4b3fc4;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
   .screen-copy h3{margin:13px 0 8px;font-size:26px;line-height:1.05;letter-spacing:-.04em}
   .screen-copy p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
@@ -155,7 +156,7 @@
   .spot-list li{display:flex;gap:9px;align-items:flex-start;color:rgba(255,255,255,.86);font-size:12px;line-height:1.45;font-weight:650}
   .spot-list li::before{content:"";width:6px;height:6px;margin-top:5px;border-radius:50%;background:#69e3c1;flex:0 0 auto;box-shadow:0 0 0 4px rgba(105,227,193,.12)}
   .spot-shot{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.30);transform:rotate(1.2deg)}
-  .spot-shot img{width:100%;aspect-ratio:2200/1250;object-fit:contain;object-position:top left;background:#0e1630}
+  .spot-shot img{width:100%;height:auto;aspect-ratio:2200/1250;object-fit:contain;object-position:top left;background:#0e1630}
   .note{margin-top:18px;color:rgba(255,255,255,.45);font-size:10.5px;font-weight:650}
   .features{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .feature{
