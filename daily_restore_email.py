@@ -313,6 +313,11 @@ def send_email(zip_path: Path | None, manifest: dict, recipient: str, full: bool
 - Пакет восстановления без секретов: {links.get('restore_pack')}
 - Промпт для нового чата: {links.get('restore_prompt')}
 
+Второй проект — «ГрузКрафт»:
+- Демо: https://r1aven15.github.io/gruzkraft-mvp/demo.html
+- Презентация: https://r1aven15.github.io/gruzkraft-mvp/presentation.html
+- КП для «Контура»: https://r1aven15.github.io/gruzkraft-mvp/partners/kontur-krasnoyarsk-offer.pdf
+
 Контекст сейчас: {context_line}.
 
 Что сделано к 28.11.2026:
@@ -320,15 +325,15 @@ def send_email(zip_path: Path | None, manifest: dict, recipient: str, full: bool
 - Проверено: firebaseConfig на месте, строка const DOC_REF = doc(db, "gazelle_app", "main_data"); не изменена.
 - Синтаксис модульного скрипта проверен; приложение открыто.
 - Firestore доступен; резервные JSON лежат в data/firestore-main_data.json и data/firestore-backups.json.
-- ГЛОНАСС: ручной синк выполнен 28.11.2026 в 13:37 UTC. 750 (о750тс124) — 157,78 км за сегодня; 840 (у840уа124) — 0,01 км; машины 850 в списке ГЛОНАСС нет.
+- ГЛОНАСС: ручной синк выполнен 28.11.2026; данные по машинам — в Firestore.
 - Автоматический GitHub-cron для glonass-sync не срабатывает; нужен внешний cron/Render или Firebase Blaze. Пока данные обновляются ручным запуском.
 - Приложение: v24, мобильные карточки и номер машины исправлены.
 - APK: v2.4 с новой иконкой; старые APK не удалены; вход через APK теперь идёт на живой сайт, поэтому Referer для Firebase корректный.
 - VK: 3 контентных поста + смена фото; MAX: 11 сообщений. Публикации живые.
-- Логин для всех: laurent2015@bk.ru; пароль не менялся.
+- Логин и пароль: в приватном secrets/CREDENTIALS.md, не в письме.
 
 Как продолжить в новом чате:
-«Прочитай /workspace/project/RESTORE_CONTEXT.md и продолжай».
+«Прочитай /workspace/RESTORE_ALL.md и продолжай».
 
 Проверки:
 - firebaseConfig на месте: {manifest['checks']['firebase_config_present']}

@@ -1,0 +1,36 @@
+name: Restore email
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Воскресенье, 23:30 по Красноярску (16:30 UTC).
+    - cron: "30 16 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send restore email if SMTP is configured
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_MODE: ${{ secrets.SMTP_MODE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SMTP_NAME: ${{ secrets.SMTP_NAME }}
+          RESTORE_EMAIL_TO: ${{ secrets.RESTORE_EMAIL_TO }}
+        run: |
+          if [ -z "$SMTP_HOST" ] || [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASSWORD" ]; then
+            echo "::warning::SMTP secrets are not configured; restore email skipped."
+            exit 0
+          fi
+          python3 daily_restore_email.py --send
