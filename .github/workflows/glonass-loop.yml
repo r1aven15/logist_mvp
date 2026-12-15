@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   sync:
@@ -50,3 +51,9 @@ jobs:
             echo "=== result glonass=$glonass_rc ppr=$ppr_rc v2=$v2_rc ==="
             sleep 300
           done
+      - name: Restart continuous sync
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS -X POST             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/glonass-loop.yml/dispatches"             -d '{"ref":"main"}'
