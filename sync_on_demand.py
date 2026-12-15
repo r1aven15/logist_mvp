@@ -20,7 +20,7 @@ from pathlib import Path
 import firebase_admin
 from firebase_admin import credentials, firestore
 
-MIN_INTERVAL_SECONDS = int(os.getenv("GLONASS_MIN_INTERVAL_SECONDS", "600"))
+MIN_INTERVAL_SECONDS = int(os.getenv("GLONASS_MIN_INTERVAL_SECONDS", "300"))
 MAX_AGE_SECONDS = int(os.getenv("GLONASS_MAX_AGE_SECONDS", "86400"))
 CHECK_SECONDS = int(os.getenv("GLONASS_CHECK_SECONDS", "30"))
 RUN_SECONDS = int(os.getenv("GLONASS_RUN_SECONDS", "19800"))
