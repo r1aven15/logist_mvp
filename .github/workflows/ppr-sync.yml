@@ -2,7 +2,7 @@ name: PPR fuel sync
 
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "8,38 * * * *"
   workflow_dispatch:
     inputs:
       mode:
