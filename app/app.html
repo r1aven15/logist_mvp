@@ -2689,6 +2689,7 @@ const auth = getAuth(app);
 const DOC_REF = doc(db, "gazelle_app", "main_data");
 const ODOMETER_ANCHORS_REF = doc(db, "gazelle_app", "odometer_anchors");
 const V2_META_REF = doc(db, "gazelle_app", "main_v2");
+const GLONASS_REQUEST_REF = doc(db, "gazelle_app", "main_data", "backups", "_glonass_sync_request");
 const V2_COLLECTIONS = {
   cars: collection(db, "gazelle_app", "main_v2", "cars"),
   trips: collection(db, "gazelle_app", "main_v2", "trips"),
@@ -3808,6 +3809,49 @@ function glonassRecords() {
   return Array.from(map.values());
 }
 
+const GLONASS_REQUEST_KEY = 'autopark_glonass_request_at';
+
+function glonassLastRunMs() {
+  const value = glonassStatus?.lastRun;
+  if (!value) return 0;
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  if (typeof value === 'number') return value > 1e12 ? value : value * 1000;
+  const parsed = Date.parse(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+async function requestGlonassSync(options = {}) {
+  const silent = Boolean(options.silent);
+  if (DEMO || !auth.currentUser) return false;
+  const now = Date.now();
+  const lastRun = glonassLastRunMs();
+  if (lastRun && now - lastRun < 5 * 60 * 1000) {
+    if (!silent) showToast('Данные ГЛОНАСС уже свежие', 'ok');
+    return false;
+  }
+  let lastRequest = 0;
+  try { lastRequest = Number(localStorage.getItem(GLONASS_REQUEST_KEY) || 0); } catch (error) {}
+  if (now - lastRequest < 60 * 1000) {
+    if (!silent) showToast('Обновление уже запрошено', 'info');
+    return false;
+  }
+  try {
+    await setDoc(GLONASS_REQUEST_REF, {
+      requestedAt: serverTimestamp(),
+      source: 'web',
+      email: auth.currentUser.email || ''
+    }, { merge: true });
+    try { localStorage.setItem(GLONASS_REQUEST_KEY, String(now)); } catch (error) {}
+    if (!silent) showToast('Запросили обновление ГЛОНАСС. Данные появятся в течение минуты.', 'ok');
+    return true;
+  } catch (error) {
+    console.warn('GLONASS request failed:', error);
+    if (!silent) showToast('Не удалось запросить обновление ГЛОНАСС', 'error');
+    return false;
+  }
+}
+window.requestGlonassSync = requestGlonassSync;
+
 function renderGlonassStatus() {
   const box = $('#glonassPanel');
   if (!box) return;
@@ -3829,7 +3873,7 @@ function renderGlonassStatus() {
   </details>`;
   if (!records.length) {
     box.innerHTML = `<div class="glonass-card warn">
-      <div class="glonass-card-head">${icon('gauge')}<div><b>ГЛОНАСС пока не подключён</b><span>${DEMO ? 'В демо-режиме телеметрия не подключена. Пробег и топливо берутся из ручных полей.' : 'В базе нет телеметрии. Пробег и топливо сейчас берутся из ручных полей.'}</span></div></div>
+      <div class="glonass-card-head">${icon('gauge')}<div><b>ГЛОНАСС пока не подключён</b><span>${DEMO ? 'В демо-режиме телеметрия не подключена. Пробег и топливо берутся из ручных полей.' : 'В базе нет телеметрии. Пробег и топливо сейчас берутся из ручных полей.'}</span></div><button class="btn btn-ghost btn-sm" type="button" style="margin-left:auto" onclick="requestGlonassSync()">Обновить</button></div>
       ${help}
     </div>`;
     return;
@@ -3841,7 +3885,7 @@ function renderGlonassStatus() {
     ? `<div class="glonass-unmatched"><b>Ошибки синхронизации:</b> ${statusErrors.slice(0, 3).map(esc).join('; ')}</div>`
     : '';
   box.innerHTML = `<div class="glonass-card ${unmatched.length || statusErrors.length ? 'warn' : 'ok'}">
-    <div class="glonass-card-head">${icon('gauge')}<div><b>ГЛОНАСС: ${matched.length} из ${state.cars.length} машин</b><span>${last ? `Последнее обновление: ${fmtSyncTime(last)}` : 'Данные получены'} · записей: ${records.length}</span></div></div>
+    <div class="glonass-card-head">${icon('gauge')}<div><b>ГЛОНАСС: ${matched.length} из ${state.cars.length} машин</b><span>${last ? `Последнее обновление: ${fmtSyncTime(last)}` : 'Данные получены'} · записей: ${records.length}</span></div><button class="btn btn-ghost btn-sm" type="button" style="margin-left:auto" onclick="requestGlonassSync()">Обновить</button></div>
     ${unmatchedText}${errorText}${help}
   </div>`;
 }
@@ -12551,6 +12595,7 @@ function initAuth() {
       document.body.classList.remove('auth-locked');
       if (errorBox) errorBox.classList.remove('show');
       startCloudV2(user);
+      setTimeout(() => requestGlonassSync({ silent: true }), 1500);
     } else {
       showLogin();
       document.body.classList.add('auth-locked');
@@ -12584,6 +12629,8 @@ function initAuth() {
 }
 
 initAuth();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) requestGlonassSync({ silent: true }); });
+window.addEventListener('focus', () => requestGlonassSync({ silent: true }));
 
 function init() {
   initDefaults();
@@ -12619,7 +12666,7 @@ init();
 /* ============================================================
    АВТООБНОВЛЕНИЕ: чистим только кэш приложения, данные не трогаем
    ============================================================ */
-const APP_VERSION = 'v58';
+const APP_VERSION = 'v59';
 let updateReloading = false;
 
 function updateBanner(remoteVersion) {
