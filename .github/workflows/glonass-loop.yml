@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install "firebase-admin>=6.5.0,<7"
-      - name: Sync every 5 minutes for 5h30
+      - name: On-demand sync loop
         env:
           GLONASS_LOGIN: ${{ secrets.GLONASS_LOGIN }}
           GLONASS_PASSWORD: ${{ secrets.GLONASS_PASSWORD }}
@@ -34,26 +34,14 @@ jobs:
           GLONASS_TIMEZONE: "7"
           PPR_CLIENT_ID: ${{ secrets.PPR_CLIENT_ID }}
           PPR_CLIENT_SECRET: ${{ secrets.PPR_CLIENT_SECRET }}
-        run: |
-          set +e
-          deadline=$((SECONDS + 19800))
-          while [ "$SECONDS" -lt "$deadline" ]; do
-            echo "=== sync $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
-            python3 sync_glonass.py
-            glonass_rc=$?
-            ppr_rc=skipped
-            if [ -n "$PPR_CLIENT_ID" ] && [ -n "$PPR_CLIENT_SECRET" ]; then
-              python3 sync_ppr.py --days 3
-              ppr_rc=$?
-            fi
-            python3 sync_v2.py
-            v2_rc=$?
-            echo "=== result glonass=$glonass_rc ppr=$ppr_rc v2=$v2_rc ==="
-            sleep 300
-          done
+        run: python3 sync_on_demand.py
       - name: Restart continuous sync
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsS -X POST             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/glonass-loop.yml/dispatches"             -d '{"ref":"main"}'
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/glonass-loop.yml/dispatches" \
+            -d '{"ref":"main"}'
